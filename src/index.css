@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+.government-slider .swiper-button-next,
+.government-slider .swiper-button-prev {
+  color: white;
+  background: #0c0662;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.government-slider .swiper-button-next:hover,
+.government-slider .swiper-button-prev:hover {
+  background: white;
+  color: #0c0662;
+}
+
+.government-slider .swiper-button-next::after,
+.government-slider .swiper-button-prev::after {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+
+:root {
+    --base-font: 16px;
+}
+
+
+html[data-font="sm"] {
+    --base-font: 14px;
+}
+
+
+html[data-font="md"] {
+    --base-font: 16px;
+}
+
+
+html[data-font="lg"] {
+    --base-font: 18px;
+}
+
+
+body {
+    font-size: var(--base-font);
+}
