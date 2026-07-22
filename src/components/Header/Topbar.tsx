@@ -6,7 +6,8 @@ import { useTheme } from '../../context/themeContext';
 
 const Topbar: React.FC = () => {
     const {
-    toggleTheme
+    toggleTheme,
+    toggleFontSize,
   } = useTheme();
   return (
     <div className="w-full bg-slate-50 text-slate-800 font-sans antialiased">
@@ -43,6 +44,7 @@ const Topbar: React.FC = () => {
               <button
                 type="button"
                 title="Increase font size"
+                onClick={()=>toggleFontSize('lg')}
                 className="text-xl font-bold transition-colors hover:text-white"
               >
                 A+
@@ -51,6 +53,7 @@ const Topbar: React.FC = () => {
               <button
                 type="button"
                 title="Reset font size"
+                onClick={()=>toggleFontSize('md')}
                 className="text-lg font-semibold transition-colors hover:text-white"
               >
                 A
@@ -59,6 +62,7 @@ const Topbar: React.FC = () => {
               <button
                 type="button"
                 title="Decrease font size"
+                onClick={()=>toggleFontSize('sm')}
                 className="text-base font-medium transition-colors hover:text-white"
               >
                 A-

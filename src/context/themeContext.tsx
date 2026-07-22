@@ -12,8 +12,7 @@ interface ThemeContextType {
     theme: Theme;
     fontSize: FontSize;
     toggleTheme: (newTheme: Theme) => Theme;
-    increaseFont: () => void;
-    decreaseFont: () => void;
+    toggleFontSize: (fontSize: FontSize) => FontSize;
 }
 
 const ThemeContext = createContext<ThemeContextType>(null!);
@@ -45,21 +44,11 @@ export const ThemeProvider = ({
         document.documentElement.dataset.font = fontSize;
     }, [theme, fontSize]);
 
-    const increaseFont = () => {
-        setFontSize((prev) => {
-            if (prev === "sm") return "md";
-            if (prev === "md") return "lg";
-            return "lg";
-        });
+    const toggleFontSize = (newFontSize: FontSize) => {
+        setFontSize(newFontSize);
+        return newFontSize;
     };
 
-    const decreaseFont = () => {
-        setFontSize((prev) => {
-            if (prev === "lg") return "md";
-            if (prev === "md") return "sm";
-            return "sm";
-        });
-    };
 
     return (
         <ThemeContext.Provider
@@ -70,8 +59,10 @@ export const ThemeProvider = ({
                     setTheme(newTheme);
                     return newTheme;
                 },
-                increaseFont,
-                decreaseFont,
+                toggleFontSize : (newFontSize) => {
+                    setFontSize(newFontSize);
+                    return newFontSize;
+                }
             }}
         >
             {children}
