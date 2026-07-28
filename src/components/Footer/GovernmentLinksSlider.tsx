@@ -10,6 +10,7 @@ import mygovLogo from "../../assets/images/public/slider/mygov.png";
 
 import "swiper/css";
 import "swiper/css/navigation";
+import { memo } from "react";
 
 
 const links = [
@@ -105,7 +106,6 @@ const GovernmentLinksSlider = () => {
                     {links.map((item)=>(
 
                         <SwiperSlide key={item.title}>
-
 
                             <a
                                 href={item.url}
@@ -268,12 +268,10 @@ const GovernmentLinksSlider = () => {
 
 
             </div>
-
-
         </section>
 
     );
 };
 
 
-export default GovernmentLinksSlider;
+export default memo(GovernmentLinksSlider);

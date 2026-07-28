@@ -1,12 +1,12 @@
 import { Loader2 } from "lucide-react";
-import AppImage from "../Image/Image"; // adjust the path
+import AppImage from "../Image/Image";
 import logo from "../../assets/images/public/logo/niyukti_logo_light_theme.png";
 
 const PageLoader = () => {
   return (
     <div
       className="
-        fixed inset-0 z-50
+        fixed inset-0 z-[9999]
         flex items-center justify-center
         bg-white dark:bg-slate-950
       "

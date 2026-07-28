@@ -1,4 +1,4 @@
-import type { Recruitment } from "../types/recruitment";
+import type { Recruitment } from "../types/recruitment"
 
 export const recruitmentApi = async (): Promise<Recruitment[]> => {
 

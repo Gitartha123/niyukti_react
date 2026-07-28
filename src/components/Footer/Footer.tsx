@@ -1,5 +1,6 @@
 import nicLogo from "../../assets/images/public/logo/nic-footer-logo.png";
 import AppImage from "../Image/Image";
+import {memo} from "react"
 
 const Footer = () => {
   return (
@@ -40,4 +41,4 @@ const Footer = () => {
   );
 };
 
-export default Footer;
+export default memo(Footer);

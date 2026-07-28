@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { memo } from 'react';
 import AppImage from '../Image/Image';
 import govt_logo from '../../assets/images/public/logo/emblem-dark.png'
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, Menu } from 'lucide-react';
 import { useTheme } from '../../context/themeContext';
 
-const Topbar: React.FC = () => {
+interface TopbarProps {
+  onToggleSidebar?: () => void;
+}
+
+const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
     const {
     toggleTheme,
     toggleFontSize,
@@ -15,6 +19,11 @@ const Topbar: React.FC = () => {
       <div className="w-full bg-slate-900 text-slate-300 border-b border-slate-800 px-4 py-2">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-xs font-medium tracking-wide">
           <div className="flex items-center space-x-3">
+            {onToggleSidebar && (
+              <button onClick={onToggleSidebar} className="mr-2 text-slate-300 hover:text-white" aria-label="Toggle Sidebar">
+                <Menu size={20} />
+              </button>
+            )}
             <a href="/" title="Home" className="flex items-center transition-opacity hover:opacity-80">
               <AppImage
                 src={govt_logo}
@@ -98,4 +107,4 @@ const Topbar: React.FC = () => {
   );
 };
 
-export default Topbar;
+export default memo(Topbar);
