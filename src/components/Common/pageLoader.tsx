@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Loader2 } from "lucide-react";
 import AppImage from "../Image/Image";
 import logo from "../../assets/images/public/logo/niyukti_logo_light_theme.png";
@@ -40,4 +41,4 @@ const PageLoader = () => {
   );
 };
 
-export default PageLoader;
+export default memo(PageLoader);

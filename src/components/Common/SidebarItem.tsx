@@ -1,5 +1,6 @@
 import React, { memo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { SidebarItemProps } from "../../types/Sidebar";
 
 const SidebarItem: React.FC<SidebarItemProps> = ({
@@ -39,9 +40,9 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   return (
     <div className="flex flex-col">
       {href && !hasDropdown ? (
-        <a href={href} className={containerClasses}>
+        <Link to={href} className={containerClasses}>
           {Content}
-        </a>
+        </Link>
       ) : (
         <div onClick={toggleDropdown} className={containerClasses}>
           {Content}
@@ -52,16 +53,16 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
       {hasDropdown && isExpanded && (
         <div className="mt-1 flex flex-col space-y-1 pl-12 pr-4">
           {dropdownItems.map((item, index) => (
-            <a
+            <Link
               key={index}
-              href={item.href}
+              to={item.href || "#"}
               className={`py-2 px-3 rounded-lg text-sm transition-colors ${item.isActive
                   ? "bg-white/10 font-medium text-white"
                   : "text-indigo-200 hover:text-white hover:bg-white/5"
                 }`}
             >
               {item.title}
-            </a>
+            </Link>
           ))}
         </div>
       )}

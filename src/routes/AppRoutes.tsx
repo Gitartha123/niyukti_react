@@ -5,8 +5,10 @@ import MainLayout from "../layouts/public/MainLayout";
 import Home from "../pages/public/Home";
 import RouteLoader from "./RouteLoader";
 import PageLoader from "../components/Common/pageLoader";
-import Registration from "../pages/public/Registration";
+const Registration = lazy(() => import("../pages/public/Registration"));
 import DashboardLayout from "../layouts/private/DashboardLayout";
+const ManageOnboard = lazy(() => import("../pages/private/Onboarding/ManageOnboard"));
+const ViewOnboarded = lazy(() => import("../pages/private/Onboarding/ViewOnboarded"));
 const Login = lazy(() => import("../pages/public/Login"));
 const Dashboard = lazy(() => import("../pages/private/Dashboard"));
 
@@ -29,14 +31,16 @@ const AppRoutes: React.FC = () => {
                             />
 
                             <Route path="/registration"
-                              element={<Registration/>}
-                              />
+                                element={<Registration />}
+                            />
 
                         </Route>
 
                         {/* Private Routes */}
                         <Route element={<DashboardLayout />}>
                             <Route path="/dashboard" element={<Dashboard />} />
+                            <Route path="/onboarding/approve" element={<ManageOnboard />} />
+                            <Route path="/onboarding/view" element={<ViewOnboarded />} />
                         </Route>
                     </Routes>
                 </Suspense>

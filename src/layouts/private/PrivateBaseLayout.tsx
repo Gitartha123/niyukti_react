@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import Topbar from "../../components/Header/Topbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import DashboardFooter from "../../components/Footer/DashboardFooter";
@@ -6,9 +6,9 @@ import DashboardFooter from "../../components/Footer/DashboardFooter";
 const PrivateBaseLayout: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  const toggleSidebar = () => {
+  const toggleSidebar = useCallback(() => {
     setIsSidebarOpen((prev) => !prev);
-  };
+  }, []);
 
   return (
     <div className="h-screen bg-gray-50 dark:bg-slate-950 flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
