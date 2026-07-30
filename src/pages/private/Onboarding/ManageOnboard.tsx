@@ -4,6 +4,7 @@ import TableLoader from "../../../components/Common/TableLoader";
 import type { Column } from "../../../types/Table";
 import { getOnboardingData } from "../../../api/onboardingApi";
 import type { OnboardingData } from "../../../types/onboarding";
+import Button from "../../../components/Button/Button";
 
 const ManageOnboard: React.FC = () => {
   const [data, setData] = useState<OnboardingData[]>([]);
@@ -41,18 +42,18 @@ const ManageOnboard: React.FC = () => {
         if (item.action === "Pending") {
           return (
             <div className="flex items-center gap-2">
-              <button 
+              <Button 
                 onClick={() => console.log('Approve', item.slno)}
                 className="px-3 py-1 text-xs font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors shadow-sm"
               >
                 Approve
-              </button>
-              <button 
+              </Button>
+              <Button 
                 onClick={() => console.log('Reject', item.slno)}
                 className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
               >
                 Reject
-              </button>
+              </Button>
             </div>
           );
         }

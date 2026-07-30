@@ -1,20 +1,16 @@
-interface button{
-    text:string
+import React from 'react';
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    text?: string;
 }
 
-const Button = ({text}:button) => {
+const Button: React.FC<ButtonProps> = ({ text, children, className = '', ...props }) => {
     return (
         <button
-            className="
-                                w-full rounded-xl
-                                bg-blue-900 dark:bg-blue-700
-                                px-4 py-3
-                                font-medium text-white
-                                hover:bg-blue-800
-                                dark:hover:bg-blue-600
-                                "
+            className={`rounded-xl bg-blue-900 dark:bg-blue-700 px-4 py-3 font-medium text-white hover:bg-blue-800 dark:hover:bg-blue-600 transition-colors shadow-sm ${className}`}
+            {...props}
         >
-             {text}
+             {text || children}
         </button>
     )
 }

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { useLocation } from "react-router-dom";
 import { LayoutDashboard, ClipboardList, Database, Users, Shield, LogOut } from "lucide-react";
 import AppImage from "../Image/Image";
 import niyukti_logo from "../../assets/images/public/logo/niyukti_logo_dark_theme.png";
@@ -9,6 +10,8 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
+  const { pathname } = useLocation();
+
   const handleLogout = () => {
     console.log("Logout clicked");
   };
@@ -38,42 +41,46 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
             href="/dashboard"
             icon={<LayoutDashboard className="h-5 w-5" />}
             title="Dashboard"
-            isActive={true}
+            isActive={pathname === "/dashboard"}
           />
           <SidebarItem
             icon={<ClipboardList className="h-5 w-5" />}
             title="Onboarding"
+            isActive={pathname.startsWith("/onboarding")}
             dropdownItems={[
-              { title: "Approve Request", href: "/onboarding/approve" },
-              { title: "View Onboarded", href: "/onboarding/view" }
+              { title: "Approve Request", href: "/onboarding/approve", isActive: pathname === "/onboarding/approve" },
+              { title: "View Onboarded", href: "/onboarding/view", isActive: pathname === "/onboarding/view" }
             ]}
           />
           <SidebarItem
             icon={<Database className="h-5 w-5" />}
             title="Master Data"
+            isActive={pathname.startsWith("/master-data")}
             dropdownItems={[
-              { title: "Edit Application Input Field", href: "/master-data/edit-input" },
-              { title: "Manage Qualification name", href: "/master-data/qualifications" },
-              { title: "Manage Document Name", href: "/master-data/documents" },
-              { title: "Manage Reservation category", href: "/master-data/reservation" },
-              { title: "Manage Rejection Ground", href: "/master-data/rejection" }
+              { title: "Edit Application Input Field", href: "/master-data/edit-input", isActive: pathname === "/master-data/edit-input" },
+              { title: "Manage Qualification name", href: "/master-data/qualifications", isActive: pathname === "/master-data/qualifications" },
+              { title: "Manage Document Name", href: "/master-data/documents", isActive: pathname === "/master-data/documents" },
+              { title: "Manage Reservation category", href: "/master-data/reservation", isActive: pathname === "/master-data/reservation" },
+              { title: "Manage Rejection Ground", href: "/master-data/rejection", isActive: pathname === "/master-data/rejection" }
             ]}
           />
           <SidebarItem
             icon={<Users className="h-5 w-5" />}
             title="User Management"
+            isActive={pathname.startsWith("/users")}
             dropdownItems={[
-              { title: "Audit Trail", href: "/users/audit-trail" },
-              { title: "Manage User levels", href: "/users/levels" },
-              { title: "Manage Department User", href: "/users/department" }
+              { title: "Audit Trail", href: "/users/audit-trail", isActive: pathname === "/users/audit-trail" },
+              { title: "Manage User levels", href: "/users/levels", isActive: pathname === "/users/levels" },
+              { title: "Manage Department User", href: "/users/department", isActive: pathname === "/users/department" }
             ]}
           />
           <SidebarItem
             icon={<Shield className="h-5 w-5" />}
             title="Authorization Matrix"
+            isActive={pathname.startsWith("/auth-matrix")}
             dropdownItems={[
-              { title: "Manage URLs", href: "/auth-matrix/urls" },
-              { title: "URL-Userlevel Mapping", href: "/auth-matrix/mapping" }
+              { title: "Manage URLs", href: "/auth-matrix/urls", isActive: pathname === "/auth-matrix/urls" },
+              { title: "URL-Userlevel Mapping", href: "/auth-matrix/mapping", isActive: pathname === "/auth-matrix/mapping" }
             ]}
           />
         </nav>

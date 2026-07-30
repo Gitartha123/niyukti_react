@@ -1,0 +1,78 @@
+import React, { useEffect, useState, useMemo } from "react";
+import Table from "../../../components/Table/Table";
+import UserManagementPageLayout from "../../../components/DashboardModules/UserManagement/UserManagementPageLayout";
+import type { Column } from "../../../types/Table";
+import { getManageUserLevelData } from "../../../api/userManagementApi";
+import type { ManageUserLevelData } from "../../../types/userManagement";
+import Button from "../../../components/Button/Button";
+
+const ManageUserLevel: React.FC = () => {
+  const [data, setData] = useState<ManageUserLevelData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const result = await getManageUserLevelData();
+        setData(result);
+      } catch (error) {
+        console.error("Failed to fetch user level data", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const columns = useMemo<Column<ManageUserLevelData>[]>(() => [
+    {
+      header: "Sl No",
+      accessorKey: "slno",
+      className: "w-20 text-center text-gray-500 dark:text-gray-400 font-medium",
+    },
+    {
+      header: "Level Id",
+      accessorKey: "levelId",
+      className: "font-medium text-gray-900 dark:text-white",
+    },
+    {
+      header: "Level Name",
+      accessorKey: "levelName",
+      className: "font-medium text-gray-900 dark:text-white",
+    },
+    {
+      header: "Action",
+      accessorKey: "slno",
+      className: "w-48 text-center",
+      cell: () => {
+        return (
+          <div className="flex justify-center space-x-2">
+            <Button 
+              className="px-3 py-1 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+            >
+              Edit
+            </Button>
+            <Button 
+              className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
+            >
+              Delete
+            </Button>
+          </div>
+        );
+      },
+    },
+  ], []);
+
+  return (
+    <UserManagementPageLayout title="Manage User Levels" isLoading={isLoading}>
+      <Table
+        columns={columns}
+        data={data}
+        title="User Levels"
+        emptyMessage="No user levels found."
+      />
+    </UserManagementPageLayout>
+  );
+};
+
+export default ManageUserLevel;

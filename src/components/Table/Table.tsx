@@ -4,7 +4,7 @@ import type { TableProps } from "../../types/Table";
 
 const FONT_SIZES = ["text-sm", "text-base", "text-lg"];
 
-function Table<T>({ columns, data, title, emptyMessage = "No data available" }: TableProps<T>) {
+function Table<T>({ columns, data, title, emptyMessage = "No data available", actionButton }: TableProps<T>) {
   const [fontSizeIndex, setFontSizeIndex] = useState(0); // Default to text-sm
 
   const increaseFont = () => {
@@ -76,6 +76,14 @@ function Table<T>({ columns, data, title, emptyMessage = "No data available" }: 
               +
             </button>
           </div>
+          
+          {/* Custom Action Button */}
+          {actionButton && (
+            <>
+              <div className="h-6 w-px bg-gray-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
+              {actionButton}
+            </>
+          )}
         </div>
       </div>
 

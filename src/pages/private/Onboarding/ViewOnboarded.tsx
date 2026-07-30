@@ -4,7 +4,8 @@ import TableLoader from "../../../components/Common/TableLoader";
 import type { Column } from "../../../types/Table";
 import { getViewOnboardedData } from "../../../api/onboardingApi";
 import type { ViewOnboardedData } from "../../../types/onboarding";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Plus } from "lucide-react";
+import Button from "../../../components/Button/Button";
 
 const ViewOnboarded: React.FC = () => {
   const [data, setData] = useState<ViewOnboardedData[]>([]);
@@ -48,13 +49,13 @@ const ViewOnboarded: React.FC = () => {
     {
       header: "Action",
       cell: () => (
-        <button 
+        <Button 
           onClick={() => console.log('Reset Password Clicked')}
           className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500/50 transition-colors shadow-sm"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Reset Password
-        </button>
+        </Button>
       ),
     },
   ], []);
@@ -73,6 +74,15 @@ const ViewOnboarded: React.FC = () => {
           data={data}
           title="Onboarded Offices"
           emptyMessage="No onboarded offices found."
+          actionButton={
+            <Button 
+              className="flex items-center gap-2" 
+              onClick={() => console.log('Create New Office clicked')} 
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create New Office</span>
+            </Button>
+          }
         />
       )}
     </div>

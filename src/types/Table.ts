@@ -12,4 +12,5 @@ export interface TableProps<T> {
   data: T[];
   title?: string;
   emptyMessage?: string;
+  actionButton?: ReactNode;
 }

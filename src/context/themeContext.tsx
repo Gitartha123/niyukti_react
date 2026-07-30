@@ -44,10 +44,10 @@ export const ThemeProvider = ({
         document.documentElement.dataset.font = fontSize;
     }, [theme, fontSize]);
 
-    const toggleFontSize = (newFontSize: FontSize) => {
-        setFontSize(newFontSize);
-        return newFontSize;
-    };
+    // const toggleFontSize = (newFontSize: FontSize) => {
+    //     setFontSize(newFontSize);
+    //     return newFontSize;
+    // };
 
 
     return (
@@ -59,7 +59,7 @@ export const ThemeProvider = ({
                     setTheme(newTheme);
                     return newTheme;
                 },
-                toggleFontSize : (newFontSize) => {
+                toggleFontSize: (newFontSize) => {
                     setFontSize(newFontSize);
                     return newFontSize;
                 }
