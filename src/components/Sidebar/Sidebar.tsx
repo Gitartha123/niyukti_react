@@ -1,5 +1,9 @@
 import { memo } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
+import { type RootState } from "../../redux/store";
+import { logout } from "../../redux/slices/authSlice";
+import { logoutUser } from "../../api/userManagementApi";
 import { LayoutDashboard, ClipboardList, Database, Users, Shield, LogOut } from "lucide-react";
 import AppImage from "../Image/Image";
 import niyukti_logo from "../../assets/images/public/logo/niyukti_logo_dark_theme.png";
@@ -11,9 +15,23 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { user } = useSelector((state: RootState) => state.auth);
+  
+  // user_level corresponds to the 'role' property in our Redux auth state
+  const userRole = user?.role;
 
-  const handleLogout = () => {
-    console.log("Logout clicked");
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+    } catch (err) {
+      console.error("Logout API failed", err);
+    } finally {
+      // Always clear the frontend state and redirect
+      dispatch(logout());
+      navigate("/login");
+    }
   };
 
   return (
@@ -43,46 +61,52 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
             title="Dashboard"
             isActive={pathname === "/dashboard"}
           />
-          <SidebarItem
-            icon={<ClipboardList className="h-5 w-5" />}
-            title="Onboarding"
-            isActive={pathname.startsWith("/onboarding")}
-            dropdownItems={[
-              { title: "Approve Request", href: "/onboarding/approve", isActive: pathname === "/onboarding/approve" },
-              { title: "View Onboarded", href: "/onboarding/view", isActive: pathname === "/onboarding/view" }
-            ]}
-          />
-          <SidebarItem
-            icon={<Database className="h-5 w-5" />}
-            title="Master Data"
-            isActive={pathname.startsWith("/master-data")}
-            dropdownItems={[
-              { title: "Edit Application Input Field", href: "/master-data/edit-input", isActive: pathname === "/master-data/edit-input" },
-              { title: "Manage Qualification name", href: "/master-data/qualifications", isActive: pathname === "/master-data/qualifications" },
-              { title: "Manage Document Name", href: "/master-data/documents", isActive: pathname === "/master-data/documents" },
-              { title: "Manage Reservation category", href: "/master-data/reservation", isActive: pathname === "/master-data/reservation" },
-              { title: "Manage Rejection Ground", href: "/master-data/rejection", isActive: pathname === "/master-data/rejection" }
-            ]}
-          />
-          <SidebarItem
-            icon={<Users className="h-5 w-5" />}
-            title="User Management"
-            isActive={pathname.startsWith("/users")}
-            dropdownItems={[
-              { title: "Audit Trail", href: "/users/audit-trail", isActive: pathname === "/users/audit-trail" },
-              { title: "Manage User levels", href: "/users/levels", isActive: pathname === "/users/levels" },
-              { title: "Manage Department User", href: "/users/department", isActive: pathname === "/users/department" }
-            ]}
-          />
-          <SidebarItem
-            icon={<Shield className="h-5 w-5" />}
-            title="Authorization Matrix"
-            isActive={pathname.startsWith("/auth-matrix")}
-            dropdownItems={[
-              { title: "Manage URLs", href: "/auth-matrix/urls", isActive: pathname === "/auth-matrix/urls" },
-              { title: "URL-Userlevel Mapping", href: "/auth-matrix/mapping", isActive: pathname === "/auth-matrix/mapping" }
-            ]}
-          />
+          
+          {/* Only show these menu items if user_level === 0 */}
+          {userRole === 0 && (
+            <>
+              <SidebarItem
+                icon={<ClipboardList className="h-5 w-5" />}
+                title="Onboarding"
+                isActive={pathname.startsWith("/onboarding")}
+                dropdownItems={[
+                  { title: "Approve Request", href: "/onboarding/approve", isActive: pathname === "/onboarding/approve" },
+                  { title: "View Onboarded", href: "/onboarding/view", isActive: pathname === "/onboarding/view" }
+                ]}
+              />
+              <SidebarItem
+                icon={<Database className="h-5 w-5" />}
+                title="Master Data"
+                isActive={pathname.startsWith("/master-data")}
+                dropdownItems={[
+                  { title: "Edit Application Input Field", href: "/master-data/edit-input", isActive: pathname === "/master-data/edit-input" },
+                  { title: "Manage Qualification name", href: "/master-data/qualifications", isActive: pathname === "/master-data/qualifications" },
+                  { title: "Manage Document Name", href: "/master-data/documents", isActive: pathname === "/master-data/documents" },
+                  { title: "Manage Reservation category", href: "/master-data/reservation", isActive: pathname === "/master-data/reservation" },
+                  { title: "Manage Rejection Ground", href: "/master-data/rejection", isActive: pathname === "/master-data/rejection" }
+                ]}
+              />
+              <SidebarItem
+                icon={<Users className="h-5 w-5" />}
+                title="User Management"
+                isActive={pathname.startsWith("/users")}
+                dropdownItems={[
+                  { title: "Audit Trail", href: "/users/audit-trail", isActive: pathname === "/users/audit-trail" },
+                  { title: "Manage User levels", href: "/users/levels", isActive: pathname === "/users/levels" },
+                  { title: "Manage Department User", href: "/users/department", isActive: pathname === "/users/department" }
+                ]}
+              />
+              <SidebarItem
+                icon={<Shield className="h-5 w-5" />}
+                title="Authorization Matrix"
+                isActive={pathname.startsWith("/auth-matrix")}
+                dropdownItems={[
+                  { title: "Manage URLs", href: "/auth-matrix/urls", isActive: pathname === "/auth-matrix/urls" },
+                  { title: "URL-Userlevel Mapping", href: "/auth-matrix/mapping", isActive: pathname === "/auth-matrix/mapping" }
+                ]}
+              />
+            </>
+          )}
         </nav>
       </div>
 

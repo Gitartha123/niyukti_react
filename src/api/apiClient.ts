@@ -12,7 +12,7 @@ export interface ApiClientParams {
 }
 
 // Replace with your actual environment variable or default backend URL
-const DEFAULT_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const DEFAULT_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
 /**
  * A common API client function to make requests without calling axios directly every time.
@@ -23,7 +23,6 @@ export const apiClient = async <T = unknown>({
   method = 'GET',
   data = null,
   headers = {},
-  isPrivate = false,
   isFormData = false,
   host,
 }: ApiClientParams): Promise<T> => {
@@ -32,22 +31,9 @@ export const apiClient = async <T = unknown>({
     method,
     baseURL: host || DEFAULT_BASE_URL,
     data,
+    withCredentials: true,
     headers: { ...headers },
   };
-
-  // 1. Handle Private requests (Authentication)
-  if (isPrivate) {
-    // Retrieve token from your preferred storage (localStorage, cookies, Zustand, etc.)
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers = {
-        ...config.headers,
-        Authorization: `Bearer ${token}`,
-      };
-    } else {
-      console.warn("apiClient: isPrivate is true, but no token was found in localStorage.");
-    }
-  }
 
   // 2. Handle Content-Type
   if (isFormData) {

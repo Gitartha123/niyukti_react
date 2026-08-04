@@ -21,6 +21,7 @@ const ManageUrls = lazy(() => import("../pages/private/AuthorizationMatrix/Manag
 const UrlUserlevelMapping = lazy(() => import("../pages/private/AuthorizationMatrix/UrlUserlevelMapping"));
 const Login = lazy(() => import("../pages/public/Login"));
 const Dashboard = lazy(() => import("../pages/private/Dashboard"));
+import ProtectedRoute from "./ProtectedRoute";
 
 const AppRoutes: React.FC = () => {
     return (
@@ -47,20 +48,22 @@ const AppRoutes: React.FC = () => {
                         </Route>
 
                         {/* Private Routes */}
-                        <Route element={<DashboardLayout />}>
-                            <Route path="/dashboard" element={<Dashboard />} />
-                            <Route path="/onboarding/approve" element={<ManageOnboard />} />
-                            <Route path="/onboarding/view" element={<ViewOnboarded />} />
-                            <Route path="/master-data/edit-input" element={<ManageAppInputField />} />
-                            <Route path="/master-data/qualifications" element={<ManageQualification />} />
-                            <Route path="/master-data/documents" element={<Managedocuments />} />
-                            <Route path="/master-data/reservation" element={<ManageReservationCategory />} />
-                            <Route path="/master-data/rejection" element={<ManageRejectionGround />} />
-                            <Route path="/users/audit-trail" element={<AuditTrail />} />
-                            <Route path="/users/levels" element={<ManageUserLevel />} />
-                            <Route path="/users/department" element={<ManageDepartmentUser />} />
-                            <Route path="/auth-matrix/urls" element={<ManageUrls />} />
-                            <Route path="/auth-matrix/mapping" element={<UrlUserlevelMapping />} />
+                        <Route element={<ProtectedRoute />}>
+                            <Route element={<DashboardLayout />}>
+                                <Route path="/dashboard" element={<Dashboard />} />
+                                <Route path="/onboarding/approve" element={<ManageOnboard />} />
+                                <Route path="/onboarding/view" element={<ViewOnboarded />} />
+                                <Route path="/master-data/edit-input" element={<ManageAppInputField />} />
+                                <Route path="/master-data/qualifications" element={<ManageQualification />} />
+                                <Route path="/master-data/documents" element={<Managedocuments />} />
+                                <Route path="/master-data/reservation" element={<ManageReservationCategory />} />
+                                <Route path="/master-data/rejection" element={<ManageRejectionGround />} />
+                                <Route path="/users/audit-trail" element={<AuditTrail />} />
+                                <Route path="/users/levels" element={<ManageUserLevel />} />
+                                <Route path="/users/department" element={<ManageDepartmentUser />} />
+                                <Route path="/auth-matrix/urls" element={<ManageUrls />} />
+                                <Route path="/auth-matrix/mapping" element={<UrlUserlevelMapping />} />
+                            </Route>
                         </Route>
                     </Routes>
                 </Suspense>
