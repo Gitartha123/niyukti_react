@@ -42,8 +42,8 @@ export const apiClient = async <T = unknown>({
       'Content-Type': 'multipart/form-data',
     };
   } else {
-    // Set default JSON content type if not overridden
-    if (!config.headers!['Content-Type']) {
+    // Set default JSON content type if not overridden, and only if data is present
+    if (!config.headers!['Content-Type'] && data) {
       config.headers!['Content-Type'] = 'application/json';
     }
   }

@@ -31,7 +31,8 @@ export const login = async (username: string, password: string): Promise<any> =>
 export const logoutUser = async (): Promise<any> => {
     return apiClient({
         url: '/auth/logout',
-        method: 'POST'
+        method: 'POST',
+        data: {}
     });
 };
 
