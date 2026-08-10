@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { useQuery } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
 import type { Column } from "../../../types/Table";
@@ -8,23 +9,16 @@ import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const Managedocuments: React.FC = () => {
-  const [data, setData] = useState<ManageDocumentData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const limit = 10;
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const result = await getManageDocumentData();
-        setData(result);
-      } catch (error) {
-        console.error("Failed to fetch document data", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const { data: queryResult, isLoading, isError } = useQuery({
+    queryKey: ['manage-documents', currentPage, limit],
+    queryFn: () => getManageDocumentData({ page: currentPage, limit }),
+  });
 
-    fetchData();
-  }, []);
+  const data = queryResult?.data || [];
+  const totalItems = queryResult?.meta?.totalItems || data.length;
 
   const columns: Column<ManageDocumentData>[] = useMemo(() => [
     { header: "Sl. No.", accessorKey: "slno" },
@@ -32,7 +26,6 @@ const Managedocuments: React.FC = () => {
     { header: "Document Display Name", accessorKey: "documentDisplayName" },
     {
       header: "Action",
-      accessorKey: "slno",
       cell: (item) => {
         return (
           <div className="flex items-center gap-2">
@@ -59,18 +52,31 @@ const Managedocuments: React.FC = () => {
       title="Manage Document Name" 
       isLoading={isLoading}
     >
-      <Table
-        columns={columns}
-        data={data}
-        title="Documents"
-        emptyMessage="No documents found."
-        actionButton={
-          <Button className="flex items-center gap-2" onClick={() => console.log('Add new document clicked')}>
-            <Plus className="w-4 h-4" />
-            <span>Add new document</span>
-          </Button>
-        }
-      />
+      {isError ? (
+        <div className="p-4 text-center text-red-600 bg-red-50 rounded-lg dark:bg-red-900/20 dark:text-red-400">
+          Failed to load document data. Please try again.
+        </div>
+      ) : (
+        <Table
+          columns={columns}
+          data={data}
+          title="Documents"
+          emptyMessage="No documents found."
+          pagination={{
+            currentPage,
+            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
+            totalItems,
+            itemsPerPage: limit,
+            onPageChange: (page) => setCurrentPage(page),
+          }}
+          actionButton={
+            <Button className="flex items-center gap-2" onClick={() => console.log('Add new document clicked')}>
+              <Plus className="w-4 h-4" />
+              <span>Add new document</span>
+            </Button>
+          }
+        />
+      )}
     </MasterdataPageLayout>
   );
 };

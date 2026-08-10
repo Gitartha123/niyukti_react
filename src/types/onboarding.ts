@@ -1,24 +1,29 @@
 export interface OnboardingData {
-  slno: number;
-  departmentName: string;
-  parentDepartmentName: string;
-  agencyOrDepartmentPosition: string;
-  departmentAddress: string;
-  contactPersonName: string;
-  contactPersonDesignation: string;
-  mobileNo: string;
-  emailId: string;
-  action: string;
+  rslno: number;
+  rname: string;
+  pdept: string;
+  rlevel: string;
+  radd: string;
+  state: string;
+  district: string;
+  conname: string;
+  conmobile: string;
+  conemail: string;
+  condesg: string;
+  rnote: string;
+  office_created: number;
+  office_id: number;
+  rejected: number;
 }
 
 export interface ViewOnboardedData {
-  slno: number;
-  officeId: string;
-  officeName: string;
-  officeCode: string;
-  officeAddress: string;
-  districtName: string;
-  enabled: 1 | 0;
-  officeEmail: string;
-  officeAdmin: string;
+  office_id: number;
+  office_name: string;
+  office_code: string;
+  office_address: string;
+  state_code: string;
+  district: string;
+  rec_enable: number;
+  office_email: string;
+  office_admin: string | null;
 }

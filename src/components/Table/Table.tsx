@@ -4,7 +4,7 @@ import type { TableProps } from "../../types/Table";
 
 const FONT_SIZES = ["text-sm", "text-base", "text-lg"];
 
-function Table<T>({ columns, data, title, emptyMessage = "No data available", actionButton }: TableProps<T>) {
+function Table<T>({ columns, data, title, emptyMessage = "No data available", actionButton, pagination }: TableProps<T>) {
   const [fontSizeIndex, setFontSizeIndex] = useState(0); // Default to text-sm
 
   const increaseFont = () => {
@@ -136,35 +136,60 @@ function Table<T>({ columns, data, title, emptyMessage = "No data available", ac
       </div>
 
       {/* Pagination Footer */}
-      <div className="p-4 border-t border-gray-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <span className="text-sm text-gray-600 dark:text-slate-300">
-          Showing <span className="font-semibold text-gray-900 dark:text-white">1</span> to <span className="font-semibold text-gray-900 dark:text-white">10</span> of <span className="font-semibold text-gray-900 dark:text-white">200</span> entries
-        </span>
-        
-        <div className="flex items-center gap-1.5">
-          <button className="flex items-center justify-center p-2 rounded-lg text-sm font-medium text-gray-500 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+      {pagination && (
+        <div className="p-4 border-t border-gray-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <span className="text-sm text-gray-600 dark:text-slate-300">
+            Showing <span className="font-semibold text-gray-900 dark:text-white">{(pagination.currentPage - 1) * pagination.itemsPerPage + 1}</span> to <span className="font-semibold text-gray-900 dark:text-white">{Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)}</span> of <span className="font-semibold text-gray-900 dark:text-white">{pagination.totalItems}</span> entries
+          </span>
           
-          <button className="flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium text-white bg-indigo-600 border border-indigo-600 shadow-sm">
-            1
-          </button>
-          <button className="flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors shadow-sm">
-            2
-          </button>
-          <button className="flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors shadow-sm">
-            3
-          </button>
-          <span className="text-gray-500 dark:text-slate-400 px-1">...</span>
-          <button className="flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors shadow-sm">
-            20
-          </button>
-          
-          <button className="flex items-center justify-center p-2 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm">
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button 
+              onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
+              disabled={pagination.currentPage === 1}
+              className="flex items-center justify-center p-2 rounded-lg text-sm font-medium text-gray-500 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            
+            {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+              // Simple pagination logic for demo, showing up to 5 pages
+              let pageNum = i + 1;
+              if (pagination.totalPages > 5 && pagination.currentPage > 3) {
+                pageNum = pagination.currentPage - 2 + i;
+                if (pageNum > pagination.totalPages) return null;
+              }
+              
+              if (pageNum > pagination.totalPages) return null;
+
+              return (
+                <button 
+                  key={pageNum}
+                  onClick={() => pagination.onPageChange(pageNum)}
+                  className={`flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium shadow-sm transition-colors ${
+                    pagination.currentPage === pageNum 
+                      ? "text-white bg-indigo-600 border border-indigo-600" 
+                      : "text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              );
+            })}
+            
+            {pagination.totalPages > 5 && pagination.currentPage < pagination.totalPages - 2 && (
+              <span className="text-gray-500 dark:text-slate-400 px-1">...</span>
+            )}
+            
+            <button 
+              onClick={() => pagination.onPageChange(pagination.currentPage + 1)}
+              disabled={pagination.currentPage === pagination.totalPages}
+              className="flex items-center justify-center p-2 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

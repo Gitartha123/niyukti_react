@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { useQuery } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import TableLoader from "../../../components/Common/TableLoader";
 import type { Column } from "../../../types/Table";
@@ -8,44 +9,36 @@ import { RefreshCw, Plus } from "lucide-react";
 import Button from "../../../components/Button/Button";
 
 const ViewOnboarded: React.FC = () => {
-  const [data, setData] = useState<ViewOnboardedData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const limit = 10;
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const result = await getViewOnboardedData();
-        setData(result);
-      } catch (error) {
-        console.error("Failed to fetch view onboarded data", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const { data: queryResult, isLoading, isError } = useQuery({
+    queryKey: ['office-list', currentPage, limit],
+    queryFn: () => getViewOnboardedData({ page: currentPage, limit }),
+  });
 
-    fetchData();
-  }, []);
+  const data = queryResult?.data || [];
+  const totalItems = queryResult?.meta?.totalItems || data.length;
 
   const columns: Column<ViewOnboardedData>[] = useMemo(() => [
-    { header: "Sl. No.", accessorKey: "slno" },
-    { header: "Office ID", accessorKey: "officeId" },
-    { header: "Office Name", accessorKey: "officeName" },
-    { header: "Office Code", accessorKey: "officeCode" },
-    { header: "Address", accessorKey: "officeAddress" },
-    { header: "District", accessorKey: "districtName" },
+    { header: "Office ID", accessorKey: "office_id" },
+    { header: "Office Name", accessorKey: "office_name" },
+    { header: "Office Code", accessorKey: "office_code" },
+    { header: "Address", accessorKey: "office_address" },
+    { header: "District", accessorKey: "district" },
     { 
       header: "Status", 
-      accessorKey: "enabled",
+      accessorKey: "rec_enable",
       cell: (item) => (
         <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
-          item.enabled === 1 ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+          item.rec_enable === 1 ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
         }`}>
-          {item.enabled === 1 ? 'Enabled' : 'Disabled'}
+          {item.rec_enable === 1 ? 'Enabled' : 'Disabled'}
         </span>
       )
     },
-    { header: "Email", accessorKey: "officeEmail" },
-    { header: "Admin", accessorKey: "officeAdmin" },
+    { header: "Email", accessorKey: "office_email" },
+    { header: "Admin", accessorKey: "office_admin" },
     {
       header: "Action",
       cell: () => (
@@ -68,12 +61,23 @@ const ViewOnboarded: React.FC = () => {
 
       {isLoading ? (
         <TableLoader />
+      ) : isError ? (
+        <div className="p-4 text-center text-red-600 bg-red-50 rounded-lg dark:bg-red-900/20 dark:text-red-400">
+          Failed to load office list. Please try again.
+        </div>
       ) : (
         <Table
           columns={columns}
           data={data}
           title="Onboarded Offices"
           emptyMessage="No onboarded offices found."
+          pagination={{
+            currentPage,
+            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
+            totalItems,
+            itemsPerPage: limit,
+            onPageChange: (page) => setCurrentPage(page),
+          }}
           actionButton={
             <Button 
               className="flex items-center gap-2" 

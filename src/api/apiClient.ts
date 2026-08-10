@@ -5,6 +5,7 @@ export interface ApiClientParams {
   url: string;
   method?: Method;
   data?: unknown;
+  params?: Record<string, any>;
   headers?: Record<string, string>;
   isPrivate?: boolean;
   isFormData?: boolean;
@@ -22,6 +23,7 @@ export const apiClient = async <T = unknown>({
   url,
   method = 'GET',
   data = null,
+  params = {},
   headers = {},
   isFormData = false,
   host,
@@ -31,6 +33,7 @@ export const apiClient = async <T = unknown>({
     method,
     baseURL: host || DEFAULT_BASE_URL,
     data,
+    params,
     withCredentials: true,
     headers: { ...headers },
   };

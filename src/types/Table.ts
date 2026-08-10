@@ -13,4 +13,11 @@ export interface TableProps<T> {
   title?: string;
   emptyMessage?: string;
   actionButton?: ReactNode;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+    onPageChange: (page: number) => void;
+  };
 }
