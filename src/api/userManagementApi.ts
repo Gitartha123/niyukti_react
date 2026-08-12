@@ -1,4 +1,5 @@
 import type { AuditTrailData, ManageUserLevelData, ManageDepartmentUserData } from "../types/userManagement";
+import type { PaginationParams, PaginatedResponse } from "../types/pagination";
 import { apiClient } from "./apiClient";
 import forge from "node-forge";
 
@@ -36,68 +37,64 @@ export const logoutUser = async (): Promise<any> => {
     });
 };
 
-export const getAuditTrailData = async (): Promise<AuditTrailData[]> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve([
-        {
-          slno: 1,
-          dateTime: "2026-07-30 10:15:00",
-          user: "admin",
-          ipAddress: "192.168.1.10",
-          visitPage: "/dashboard",
-          visitStatus: "Success"
-        },
-        {
-          slno: 2,
-          dateTime: "2026-07-30 11:20:00",
-          user: "john_doe",
-          ipAddress: "192.168.1.15",
-          visitPage: "/master-data/documents",
-          visitStatus: "Success"
-        }
-      ]);
-    }, 1000);
+export const getAuditTrailData = async (params: PaginationParams = { page: 1, limit: 10 }): Promise<PaginatedResponse<AuditTrailData>> => {
+  const { page, limit } = params;
+  const result: any = await apiClient({
+      url: `/users/audit-trail`,
+      method: 'GET',
+      params
   });
+  
+  const data = result.data.map((item: any, index: number) => ({
+      slno: (page - 1) * limit + index + 1,
+      dateTime: new Date(item.datetime).toLocaleString(),
+      user: item.user?.username || item.user?.name || 'Unknown',
+      ipAddress: item.ip_address,
+      visitPage: item.visited_page,
+      visitStatus: item.visit_status
+  }));
+
+  return { data, meta: result.meta };
 };
 
-export const getManageUserLevelData = async (): Promise<ManageUserLevelData[]> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve([
-        {
-          slno: 1,
-          levelId: "L001",
-          levelName: "Super Admin"
-        },
-        {
-          slno: 2,
-          levelId: "L002",
-          levelName: "Department Admin"
-        }
-      ]);
-    }, 1000);
+export const getManageUserLevelData = async (params: PaginationParams = { page: 1, limit: 10 }): Promise<PaginatedResponse<ManageUserLevelData>> => {
+  const { page, limit } = params;
+  const result: any = await apiClient({
+      url: `/users/levels`,
+      method: 'GET',
+      params
   });
+
+  const data = result.data.map((item: any, index: number) => ({
+      slno: (page - 1) * limit + index + 1,
+      levelId: item.level_id,
+      levelName: item.level_name
+  }));
+
+  return { data, meta: result.meta };
 };
 
-export const getManageDepartmentUserData = async (): Promise<ManageDepartmentUserData[]> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve([
-        {
-          slno: 1,
-          userId: "U001",
-          userName: "admin_dept",
-          name: "Admin Department",
-          designation: "Manager",
-          officeName: "Head Office",
-          mobileNo: "9876543210",
-          activeStatus: "Active",
-          userLevel: "Department Admin"
-        }
-      ]);
-    }, 1000);
+export const getManageDepartmentUserData = async (params: PaginationParams = { page: 1, limit: 10 }): Promise<PaginatedResponse<ManageDepartmentUserData>> => {
+  const { page, limit } = params;
+  const result: any = await apiClient({
+      url: `/users/department`,
+      method: 'GET',
+      params
   });
+
+  const data = result.data.map((item: any, index: number) => ({
+      slno: (page - 1) * limit + index + 1,
+      userId: item.user_id,
+      userName: item.username,
+      name: item.name,
+      designation: item.designation || 'N/A',
+      officeName: item.office_code || item.office_id || 'N/A',
+      mobileNo: item.mobile || 'N/A',
+      activeStatus: item.active ? "Active" : "Inactive",
+      userLevel: item.levelDetails?.level_name || 'Unknown'
+  }));
+
+  return { data, meta: result.meta };
 };
 
 

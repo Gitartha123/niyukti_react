@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import Table from "../../../components/Table/Table";
 import UserManagementPageLayout from "../../../components/DashboardModules/UserManagement/UserManagementPageLayout";
 import type { Column } from "../../../types/Table";
@@ -7,22 +8,21 @@ import type { ManageUserLevelData } from "../../../types/userManagement";
 import Button from "../../../components/Button/Button";
 
 const ManageUserLevel: React.FC = () => {
-  const [data, setData] = useState<ManageUserLevelData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const result = await getManageUserLevelData();
-        setData(result);
-      } catch (error) {
-        console.error("Failed to fetch user level data", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+  const { data: queryResult, isLoading, isError } = useQuery({
+    queryKey: ["manageUserLevel", page, limit],
+    queryFn: () => getManageUserLevelData({ page, limit }),
+    placeholderData: keepPreviousData,
+  });
+
+  const data = queryResult?.data || [];
+  const meta = queryResult?.meta || null;
+
+  if (isError) {
+    console.error("Failed to fetch user level data");
+  }
 
   const columns = useMemo<Column<ManageUserLevelData>[]>(() => [
     {
@@ -70,6 +70,13 @@ const ManageUserLevel: React.FC = () => {
         data={data}
         title="User Levels"
         emptyMessage="No user levels found."
+        pagination={meta ? {
+          currentPage: meta.currentPage,
+          itemsPerPage: meta.itemsPerPage,
+          totalItems: meta.totalItems,
+          totalPages: meta.totalPages,
+          onPageChange: (newPage) => setPage(newPage)
+        } : undefined}
       />
     </UserManagementPageLayout>
   );

@@ -1,8 +1,7 @@
 export interface ManageUrlsData {
-  slno: number;
-  urlId: string;
-  controllerName: string;
-  controllerDescription: string;
-  functionName: string;
-  functionDescription: string;
+  id: number;
+  controller_name: string;
+  controller_desc: string;
+  function_name: string;
+  function_desc: string;
 }

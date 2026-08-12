@@ -1,26 +1,13 @@
+import { apiClient } from "./apiClient";
 import type { ManageUrlsData } from "../types/authorizationMatrix";
+import type { PaginationParams, PaginatedResponse } from "../types/pagination";
 
-export const getManageUrlsData = async (): Promise<ManageUrlsData[]> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve([
-        {
-          slno: 1,
-          urlId: "URL001",
-          controllerName: "UserController",
-          controllerDescription: "Handles user related operations",
-          functionName: "getUser",
-          functionDescription: "Fetches user details"
-        },
-        {
-          slno: 2,
-          urlId: "URL002",
-          controllerName: "MasterDataController",
-          controllerDescription: "Handles master data operations",
-          functionName: "getQualifications",
-          functionDescription: "Fetches all qualifications"
-        }
-      ]);
-    }, 1000);
+// We assume the backend returns { data: ManageUrlsData[], meta: {...} } based on pagination util
+export const getManageUrlsData = async (params: PaginationParams = { page: 1, limit: 10 }): Promise<PaginatedResponse<ManageUrlsData>> => {
+  const response: any = await apiClient({
+    url: "/auth-matrix/urls",
+    method: "GET",
+    params
   });
+  return { data: response.data, meta: response.meta };
 };

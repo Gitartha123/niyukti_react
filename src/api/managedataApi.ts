@@ -1,6 +1,5 @@
 import { apiClient } from "./apiClient";
-import type { PaginationParams } from "./onboardingApi";
-import type { PaginatedResponse } from "./onboardingApi";
+import type { PaginationParams, PaginatedResponse } from "../types/pagination";
 import type { ManageAppInputFieldData, ManageQualificationData, ManageDocumentData, ManageReservationCategoryData, ManageRejectionGroundData } from "../types/managedata";
 
 export const getManageAppInputFieldData = async (params?: PaginationParams): Promise<PaginatedResponse<ManageAppInputFieldData>> => {

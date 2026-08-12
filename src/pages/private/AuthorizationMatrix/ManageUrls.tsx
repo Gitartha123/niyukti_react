@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import Table from "../../../components/Table/Table";
 import AuthorizationMatrixPageLayout from "../../../components/DashboardModules/AuthorizationMatrix/AuthorizationMatrixPageLayout";
 import type { Column } from "../../../types/Table";
@@ -8,57 +9,51 @@ import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const ManageUrls: React.FC = () => {
-  const [data, setData] = useState<ManageUrlsData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const result = await getManageUrlsData();
-        setData(result);
-      } catch (error) {
-        console.error("Failed to fetch urls data", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+  const { data: queryResult, isLoading, isError } = useQuery({
+    queryKey: ["manageUrls", page, limit],
+    queryFn: () => getManageUrlsData({ page, limit }),
+    placeholderData: keepPreviousData,
+  });
+
+  const data = queryResult?.data || [];
+  const meta = queryResult?.meta || null;
+
+  if (isError) {
+    console.error("Failed to fetch urls data");
+  }
 
   const columns = useMemo<Column<ManageUrlsData>[]>(() => [
     {
-      header: "Sl No",
-      accessorKey: "slno",
+      header: "ID",
+      accessorKey: "id",
       className: "w-16 text-center text-gray-500 dark:text-gray-400 font-medium",
     },
     {
-      header: "URL ID",
-      accessorKey: "urlId",
-      className: "font-medium text-gray-900 dark:text-white",
-    },
-    {
       header: "Controller Name",
-      accessorKey: "controllerName",
+      accessorKey: "controller_name",
       className: "font-medium text-gray-900 dark:text-white",
     },
     {
       header: "Controller Description",
-      accessorKey: "controllerDescription",
+      accessorKey: "controller_desc",
       className: "text-gray-600 dark:text-gray-300",
     },
     {
       header: "Function Name",
-      accessorKey: "functionName",
+      accessorKey: "function_name",
       className: "font-medium text-gray-900 dark:text-white",
     },
     {
       header: "Function Description",
-      accessorKey: "functionDescription",
+      accessorKey: "function_desc",
       className: "text-gray-600 dark:text-gray-300",
     },
     {
       header: "Action",
-      accessorKey: "slno",
+      accessorKey: "id",
       className: "w-40 text-center",
       cell: () => {
         return (
@@ -89,6 +84,13 @@ const ManageUrls: React.FC = () => {
         data={data}
         title="URLs List"
         emptyMessage="No URLs found."
+        pagination={meta ? {
+          currentPage: meta.currentPage,
+          itemsPerPage: meta.itemsPerPage,
+          totalItems: meta.totalItems,
+          totalPages: meta.totalPages,
+          onPageChange: (newPage) => setPage(newPage)
+        } : undefined}
         actionButton={
           <Button className="flex items-center gap-2" onClick={() => console.log('Add new user level url clicked')}>
             <Plus className="w-4 h-4" />
