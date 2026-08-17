@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import Table from "../../../components/Table/Table";
 import AuthorizationMatrixPageLayout from "../../../components/DashboardModules/AuthorizationMatrix/AuthorizationMatrixPageLayout";
@@ -9,6 +10,7 @@ import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const ManageUrls: React.FC = () => {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const limit = 10;
 
@@ -92,7 +94,7 @@ const ManageUrls: React.FC = () => {
           onPageChange: (newPage) => setPage(newPage)
         } : undefined}
         actionButton={
-          <Button className="flex items-center gap-2" onClick={() => console.log('Add new user level url clicked')}>
+          <Button className="flex items-center gap-2" onClick={() => navigate('/auth-matrix/urls/add')}>
             <Plus className="w-4 h-4" />
             <span>Add new user level url</span>
           </Button>

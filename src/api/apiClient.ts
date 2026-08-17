@@ -15,6 +15,8 @@ export interface ApiClientParams {
 // Replace with your actual environment variable or default backend URL
 const DEFAULT_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
+export const axiosInstance = axios.create();
+
 /**
  * A common API client function to make requests without calling axios directly every time.
  * Supports public/private routes, custom headers, and FormData.
@@ -52,10 +54,9 @@ export const apiClient = async <T = unknown>({
   }
 
   try {
-    const response = await axios(config);
+    const response = await axiosInstance(config);
     return response.data;
-  } catch (error) {
-    // You can add global error handling here (e.g., redirecting to login on 401)
+  } catch (error: any) {
     console.error(`API Error [${method} ${url}]:`, error);
     throw error;
   }

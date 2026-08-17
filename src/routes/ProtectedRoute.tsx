@@ -4,8 +4,12 @@ import { useSelector } from 'react-redux';
 import { type RootState } from '../redux/store';
 import PageLoader from '../components/Common/pageLoader'; // Using the existing loader
 
-const ProtectedRoute: React.FC = () => {
-  const { isAuthenticated, isLoading } = useSelector((state: RootState) => state.auth);
+interface ProtectedRouteProps {
+  allowedRoles?: number[];
+}
+
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
+  const { user, isAuthenticated, isLoading } = useSelector((state: RootState) => state.auth);
 
   if (isLoading) {
     return <PageLoader />;
@@ -13,6 +17,10 @@ const ProtectedRoute: React.FC = () => {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/unauthorized" replace />;
   }
 
   return <Outlet />;
