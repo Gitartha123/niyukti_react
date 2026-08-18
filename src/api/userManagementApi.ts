@@ -57,6 +57,14 @@ export const getAuditTrailData = async (params: PaginationParams = { page: 1, li
   return { data, meta: result.meta };
 };
 
+export const getAuditLogFilters = async (): Promise<{ visitStatuses: string[], users: string[] }> => {
+    const result: any = await apiClient({
+        url: `/users/audit-trail/filters`,
+        method: 'GET'
+    });
+    return result;
+};
+
 export const getManageUserLevelData = async (params: PaginationParams = { page: 1, limit: 10 }): Promise<PaginatedResponse<ManageUserLevelData>> => {
   const { page, limit } = params;
   const result: any = await apiClient({

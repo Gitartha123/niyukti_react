@@ -1,12 +1,30 @@
 import React, { useState } from "react";
-import { Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { TableProps } from "../../types/Table";
+import { FilterCardTable } from "./FilterCardTable";
 
+// Font size options
 const FONT_SIZES = ["text-sm", "text-base", "text-lg"];
 
-function Table<T>({ columns, data, title, emptyMessage = "No data available", actionButton, pagination }: TableProps<T>) {
+function Table<T>({ 
+  columns, 
+  data, 
+  title, 
+  emptyMessage = "No data available", 
+  actionButton, 
+  pagination,
+  searchTerm,
+  onSearch,
+  sortBy,
+  sortDirection,
+  onSort,
+  onFilterClick,
+  isFilterLoading,
+  filters,
+  onFilterChange
+}: TableProps<T>) {
   const [fontSizeIndex, setFontSizeIndex] = useState(0); // Default to text-sm
-
+ 
   const increaseFont = () => {
     setFontSizeIndex((prev) => Math.min(prev + 1, FONT_SIZES.length - 1));
   };
@@ -18,7 +36,7 @@ function Table<T>({ columns, data, title, emptyMessage = "No data available", ac
   const currentFontSize = FONT_SIZES[fontSizeIndex];
 
   return (
-    <div className="w-full flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden transition-colors">
+    <div className="w-full flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 transition-colors">
       {/* Table Header/Toolbar */}
       <div className="p-4 border-b border-gray-200 dark:border-slate-800 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         {title ? (
@@ -34,23 +52,22 @@ function Table<T>({ columns, data, title, emptyMessage = "No data available", ac
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
+              value={searchTerm || ""}
+              onChange={(e) => onSearch?.(e.target.value)}
               placeholder="Search in table..."
               className="w-full pl-9 pr-4 py-1.5 h-9 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
             />
           </div>
 
-          {/* Filter Button */}
-          <button className="flex items-center gap-2 px-3 py-1.5 h-9 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors shadow-sm">
-            <Filter className="h-4 w-4 text-gray-500 dark:text-slate-400" />
-            <span className="hidden sm:inline">Filter</span>
-          </button>
-
-          {/* Sort Button */}
-          <button className="flex items-center gap-2 px-3 py-1.5 h-9 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors shadow-sm">
-            <ArrowUpDown className="h-4 w-4 text-gray-500 dark:text-slate-400" />
-            <span className="hidden sm:inline">Sort</span>
-          </button>
-
+          {/* Filter Component */}
+          <FilterCardTable 
+            columns={columns}
+            filters={filters}
+            onFilterChange={onFilterChange}
+            onFilterClick={onFilterClick}
+            isLoading={isFilterLoading}
+          />
+          
           {/* Divider */}
           <div className="h-6 w-px bg-gray-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
 
@@ -96,9 +113,25 @@ function Table<T>({ columns, data, title, emptyMessage = "No data available", ac
                 <th
                   key={index}
                   scope="col"
-                  className={`px-6 py-4 text-left font-semibold text-gray-600 dark:text-slate-300 uppercase tracking-wider ${col.className || ""}`}
+                  onClick={() => {
+                    if (col.sortable && col.accessorKey && onSort) {
+                      onSort(col.accessorKey as string);
+                    }
+                  }}
+                  className={`px-6 py-4 text-left font-semibold uppercase tracking-wider ${col.sortable ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 select-none" : ""} text-gray-600 dark:text-slate-300 ${col.className || ""}`}
                 >
-                  {col.header}
+                  <div className="flex items-center gap-1">
+                    {col.header}
+                    {col.sortable && (
+                      <ArrowUpDown 
+                        className={`h-4 w-4 transition-colors ${
+                          sortBy === col.accessorKey 
+                            ? (sortDirection === 'desc' ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-900 dark:text-slate-100') 
+                            : 'text-gray-300 dark:text-slate-600'
+                        }`} 
+                      />
+                    )}
+                  </div>
                 </th>
               ))}
             </tr>

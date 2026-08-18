@@ -1,22 +1,23 @@
 import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useServerTable } from "../../../hooks/useServerTable";
 import Table from "../../../components/Table/Table";
 import AuthorizationMatrixPageLayout from "../../../components/DashboardModules/AuthorizationMatrix/AuthorizationMatrixPageLayout";
 import type { Column } from "../../../types/Table";
-import { getManageUrlsData } from "../../../api/authorizationMatrixApi";
+import { getManageUrlsData, getControllers } from "../../../api/authorizationMatrixApi";
 import type { ManageUrlsData } from "../../../types/authorizationMatrix";
 import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const ManageUrls: React.FC = () => {
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ["manageUrls", page, limit],
-    queryFn: () => getManageUrlsData({ page, limit }),
+    queryKey: ["manageUrls", apiParams],
+    queryFn: () => getManageUrlsData(apiParams),
     placeholderData: keepPreviousData,
   });
 
@@ -27,31 +28,49 @@ const ManageUrls: React.FC = () => {
     console.error("Failed to fetch urls data");
   }
 
+  const { data: controllers, isFetching: isFilterLoading } = useQuery({
+    queryKey: ["controllers"],
+    queryFn: getControllers,
+    enabled: isFilterOpen,
+  });
+
+  const controllerFilterOptions = useMemo(() => {
+    if (!controllers) return [];
+    return controllers.map(c => ({ label: c, value: c }));
+  }, [controllers]);
+
   const columns = useMemo<Column<ManageUrlsData>[]>(() => [
     {
       header: "ID",
       accessorKey: "id",
       className: "w-16 text-center text-gray-500 dark:text-gray-400 font-medium",
+      sortable: true,
     },
     {
       header: "Controller Name",
       accessorKey: "controller_name",
       className: "font-medium text-gray-900 dark:text-white",
+      sortable: true,
+      filterable: true,
+      filterOptions: controllerFilterOptions,
     },
     {
       header: "Controller Description",
       accessorKey: "controller_desc",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true,
     },
     {
       header: "Function Name",
       accessorKey: "function_name",
       className: "font-medium text-gray-900 dark:text-white",
+      sortable: true,
     },
     {
       header: "Function Description",
       accessorKey: "function_desc",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true,
     },
     {
       header: "Action",
@@ -74,7 +93,7 @@ const ManageUrls: React.FC = () => {
         );
       },
     },
-  ], []);
+  ], [controllerFilterOptions]);
 
   return (
     <AuthorizationMatrixPageLayout 
@@ -86,6 +105,9 @@ const ManageUrls: React.FC = () => {
         data={data}
         title="URLs List"
         emptyMessage="No URLs found."
+        {...tableProps}
+        onFilterClick={() => setIsFilterOpen(true)}
+        isFilterLoading={isFilterLoading}
         pagination={meta ? {
           currentPage: meta.currentPage,
           itemsPerPage: meta.itemsPerPage,
