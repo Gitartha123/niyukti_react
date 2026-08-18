@@ -1,34 +1,60 @@
 import React, { useState, useMemo } from "react";
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import TableLoader from "../../../components/Common/TableLoader";
 import type { Column } from "../../../types/Table";
-import { getOnboardingData } from "../../../api/onboardingApi";
+import { useServerTable } from "../../../hooks/useServerTable";
+import { getOnboardingData, getOnboardingFilters } from "../../../api/onboardingApi";
 import type { OnboardingData } from "../../../types/onboarding";
 import Button from "../../../components/Button/Button";
 
 const ManageOnboard: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'rslno', 'asc');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['onboarding', currentPage, limit],
-    queryFn: () => getOnboardingData({ page: currentPage, limit }),
+    queryKey: ['onboarding', apiParams],
+    queryFn: () => getOnboardingData(apiParams),
+    placeholderData: keepPreviousData,
   });
 
   const data = queryResult?.data || [];
-  const totalItems = queryResult?.meta?.totalItems || data.length;
+  const meta = queryResult?.meta || null;
+
+  const { data: filtersData, isFetching: isFilterLoading } = useQuery({
+    queryKey: ["onboardingFilters"],
+    queryFn: getOnboardingFilters,
+    enabled: isFilterOpen,
+  });
 
   const columns: Column<OnboardingData>[] = useMemo(() => [
-    { header: "Sl. No.", accessorKey: "rslno" },
-    { header: "Department Name", accessorKey: "rname" },
-    { header: "Parent Department", accessorKey: "pdept" },
-    { header: "Position", accessorKey: "rlevel" },
-    { header: "Address", accessorKey: "radd" },
-    { header: "Contact Person", accessorKey: "conname" },
-    { header: "Designation", accessorKey: "condesg" },
-    { header: "Mobile No.", accessorKey: "conmobile" },
-    { header: "Email ID", accessorKey: "conemail" },
+    { header: "Sl. No.", accessorKey: "rslno", sortable: true },
+    { header: "Department Name", accessorKey: "rname", sortable: true },
+    { 
+      header: "Parent Department", 
+      accessorKey: "pdept", 
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.parentDepartments?.map((f: string) => ({ label: f, value: f })) || []
+    },
+    { 
+      header: "Position", 
+      accessorKey: "rlevel", 
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.positions?.map((f: string) => ({ label: f, value: f })) || []
+    },
+    { header: "Address", accessorKey: "radd", sortable: true },
+    { header: "Contact Person", accessorKey: "conname", sortable: true },
+    { 
+      header: "Designation", 
+      accessorKey: "condesg", 
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.designations?.map((f: string) => ({ label: f, value: f })) || []
+    },
+    { header: "Mobile No.", accessorKey: "conmobile", sortable: true },
+    { header: "Email ID", accessorKey: "conemail", sortable: true },
     {
       header: "Action",
       accessorKey: "office_created",
@@ -74,7 +100,7 @@ const ManageOnboard: React.FC = () => {
         );
       },
     },
-  ], []);
+  ], [filtersData]);
 
   return (
     <div className="space-y-6">
@@ -94,13 +120,16 @@ const ManageOnboard: React.FC = () => {
           data={data}
           title="Onboarding Requests"
           emptyMessage="No onboarding requests found."
-          pagination={{
-            currentPage,
-            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
-            totalItems,
-            itemsPerPage: limit,
-            onPageChange: (page) => setCurrentPage(page),
-          }}
+          {...tableProps}
+          onFilterClick={() => setIsFilterOpen(true)}
+          isFilterLoading={isFilterLoading}
+          pagination={meta ? {
+            currentPage: meta.currentPage,
+            totalPages: meta.totalPages,
+            totalItems: meta.totalItems,
+            itemsPerPage: meta.itemsPerPage,
+            onPageChange: (newPage) => setPage(newPage)
+          } : undefined}
         />
       )}
     </div>

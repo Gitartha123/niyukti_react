@@ -3,17 +3,18 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import Table from "../../../components/Table/Table";
 import UserManagementPageLayout from "../../../components/DashboardModules/UserManagement/UserManagementPageLayout";
 import type { Column } from "../../../types/Table";
-import { getManageDepartmentUserData } from "../../../api/userManagementApi";
+import { useServerTable } from "../../../hooks/useServerTable";
+import { getManageDepartmentUserData, getManageDepartmentUserFilters } from "../../../api/userManagementApi";
 import type { ManageDepartmentUserData } from "../../../types/userManagement";
 import Button from "../../../components/Button/Button";
 
 const ManageDepartmentUser: React.FC = () => {
-  const [page, setPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'userId', 'asc');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ["manageDepartmentUser", page, limit],
-    queryFn: () => getManageDepartmentUserData({ page, limit }),
+    queryKey: ["manageDepartmentUser", apiParams],
+    queryFn: () => getManageDepartmentUserData(apiParams),
     placeholderData: keepPreviousData,
   });
 
@@ -23,6 +24,12 @@ const ManageDepartmentUser: React.FC = () => {
   if (isError) {
     console.error("Failed to fetch department user data");
   }
+
+  const { data: filtersData, isFetching: isFilterLoading } = useQuery({
+    queryKey: ["manageDepartmentUserFilters"],
+    queryFn: getManageDepartmentUserFilters,
+    enabled: isFilterOpen,
+  });
 
   const columns = useMemo<Column<ManageDepartmentUserData>[]>(() => [
     {
@@ -34,41 +41,57 @@ const ManageDepartmentUser: React.FC = () => {
       header: "User ID",
       accessorKey: "userId",
       className: "font-medium text-gray-900 dark:text-white",
+      sortable: true
     },
     {
       header: "User Name",
       accessorKey: "userName",
       className: "font-medium text-gray-900 dark:text-white",
+      sortable: true
     },
     {
       header: "Name",
       accessorKey: "name",
       className: "font-medium text-gray-900 dark:text-white",
+      sortable: true
     },
     {
       header: "Designation",
       accessorKey: "designation",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.designations?.map((d: string) => ({ label: d, value: d })) || []
     },
     {
       header: "Office Name",
       accessorKey: "officeName",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.officeCodes?.map((o: string) => ({ label: o, value: o })) || []
     },
     {
       header: "Mobile No",
       accessorKey: "mobileNo",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true
     },
     {
       header: "Active Status",
       accessorKey: "activeStatus",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.activeStatuses?.map((s: string) => ({ label: s, value: s })) || []
     },
     {
       header: "User Level",
       accessorKey: "userLevel",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.userLevels?.map((l: string) => ({ label: l, value: l })) || []
     },
     {
       header: "Action",
@@ -91,7 +114,7 @@ const ManageDepartmentUser: React.FC = () => {
         );
       },
     },
-  ], []);
+  ], [filtersData]);
 
   return (
     <UserManagementPageLayout title="Manage Department User" isLoading={isLoading}>
@@ -100,6 +123,9 @@ const ManageDepartmentUser: React.FC = () => {
         data={data}
         title="Department Users"
         emptyMessage="No department users found."
+        {...tableProps}
+        onFilterClick={() => setIsFilterOpen(true)}
+        isFilterLoading={isFilterLoading}
         pagination={meta ? {
           currentPage: meta.currentPage,
           itemsPerPage: meta.itemsPerPage,

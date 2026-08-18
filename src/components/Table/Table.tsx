@@ -60,13 +60,15 @@ function Table<T>({
           </div>
 
           {/* Filter Component */}
-          <FilterCardTable 
-            columns={columns}
-            filters={filters}
-            onFilterChange={onFilterChange}
-            onFilterClick={onFilterClick}
-            isLoading={isFilterLoading}
-          />
+          {columns.some(col => col.filterable) && (
+            <FilterCardTable 
+              columns={columns}
+              filters={filters}
+              onFilterChange={onFilterChange}
+              onFilterClick={onFilterClick}
+              isLoading={isFilterLoading}
+            />
+          )}
           
           {/* Divider */}
           <div className="h-6 w-px bg-gray-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>

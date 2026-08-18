@@ -10,6 +10,13 @@ export const getManageAppInputFieldData = async (params?: PaginationParams): Pro
   });
 };
 
+export const getManageAppInputFieldFilters = async (): Promise<{ fieldTypes: string[] }> => {
+  return apiClient({
+    url: '/master-data/all-fields/filters',
+    method: 'GET',
+  });
+};
+
 export const getManageQualificationData = async (params?: PaginationParams): Promise<PaginatedResponse<ManageQualificationData>> => {
   return apiClient({
     url: '/master-data/qualifications',

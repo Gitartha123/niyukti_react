@@ -65,6 +65,14 @@ export const getAuditLogFilters = async (): Promise<{ visitStatuses: string[], u
     return result;
 };
 
+export const getManageUserLevelFilters = async (): Promise<{ levelNames: string[] }> => {
+    const result: any = await apiClient({
+        url: `/users/levels/filters`,
+        method: 'GET'
+    });
+    return result;
+};
+
 export const getManageUserLevelData = async (params: PaginationParams = { page: 1, limit: 10 }): Promise<PaginatedResponse<ManageUserLevelData>> => {
   const { page, limit } = params;
   const result: any = await apiClient({
@@ -80,6 +88,14 @@ export const getManageUserLevelData = async (params: PaginationParams = { page: 
   }));
 
   return { data, meta: result.meta };
+};
+
+export const getManageDepartmentUserFilters = async (): Promise<{ designations: string[], officeCodes: string[], activeStatuses: string[], userLevels: string[] }> => {
+    const result: any = await apiClient({
+        url: `/users/department/filters`,
+        method: 'GET'
+    });
+    return result;
 };
 
 export const getManageDepartmentUserData = async (params: PaginationParams = { page: 1, limit: 10 }): Promise<PaginatedResponse<ManageDepartmentUserData>> => {

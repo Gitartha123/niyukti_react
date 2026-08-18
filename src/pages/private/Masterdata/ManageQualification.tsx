@@ -1,29 +1,30 @@
-import React, { useState, useMemo } from "react";
-import { useQuery } from '@tanstack/react-query';
+import React, {  useMemo } from "react";
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
 import type { Column } from "../../../types/Table";
+import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageQualificationData } from "../../../api/managedataApi";
 import type { ManageQualificationData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const ManageQualification: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'q_id', 'asc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['manage-qualification', currentPage, limit],
-    queryFn: () => getManageQualificationData({ page: currentPage, limit }),
+    queryKey: ['manage-qualification', apiParams],
+    queryFn: () => getManageQualificationData(apiParams),
+    placeholderData: keepPreviousData,
   });
 
   const data = queryResult?.data || [];
-  const totalItems = queryResult?.meta?.totalItems || data.length;
+  const meta = queryResult?.meta || null;
 
   const columns: Column<ManageQualificationData>[] = useMemo(() => [
-    { header: "Qualification ID", accessorKey: "q_id" },
-    { header: "Qualification Name", accessorKey: "q_name" },
-    { header: "Qualification Display Name", accessorKey: "q_displayname" },
+    { header: "Qualification ID", accessorKey: "q_id", sortable: true },
+    { header: "Qualification Name", accessorKey: "q_name", sortable: true },
+    { header: "Qualification Display Name", accessorKey: "q_displayname", sortable: true },
     {
       header: "Action",
       cell: (item) => {
@@ -62,13 +63,14 @@ const ManageQualification: React.FC = () => {
           data={data}
           title="Qualifications"
           emptyMessage="No qualifications found."
-          pagination={{
-            currentPage,
-            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
-            totalItems,
-            itemsPerPage: limit,
-            onPageChange: (page) => setCurrentPage(page),
-          }}
+          {...tableProps}
+          pagination={meta ? {
+            currentPage: meta.currentPage,
+            totalPages: meta.totalPages,
+            totalItems: meta.totalItems,
+            itemsPerPage: meta.itemsPerPage,
+            onPageChange: (newPage) => setPage(newPage)
+          } : undefined}
           actionButton={
             <Button className="flex items-center gap-2" onClick={() => console.log('Add new qualifications clicked')}>
               <Plus className="w-4 h-4" />

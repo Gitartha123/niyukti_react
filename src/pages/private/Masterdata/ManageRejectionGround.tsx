@@ -1,45 +1,50 @@
-import React, { useState, useMemo } from "react";
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo } from "react";
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
 import type { Column } from "../../../types/Table";
+import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageRejectionGroundData } from "../../../api/managedataApi";
 import type { ManageRejectionGroundData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const ManageRejectionGround: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['manage-rejection-ground', currentPage, limit],
-    queryFn: () => getManageRejectionGroundData({ page: currentPage, limit }),
+    queryKey: ['manage-rejection-ground', apiParams],
+    queryFn: () => getManageRejectionGroundData(apiParams),
+    placeholderData: keepPreviousData,
   });
 
   const data = queryResult?.data || [];
-  const totalItems = queryResult?.meta?.totalItems || data.length;
+  const meta = queryResult?.meta || null;
 
   const columns = useMemo<Column<ManageRejectionGroundData>[]>(() => [
     {
       header: "Sl No",
       accessorKey: "slno",
       className: "w-20 text-center text-gray-500 dark:text-gray-400 font-medium",
+      sortable: true
     },
     {
       header: "Post Code",
       accessorKey: "postCode",
       className: "font-medium text-gray-900 dark:text-white",
+      sortable: true
     },
     {
       header: "Ground Id",
       accessorKey: "groundId",
       className: "font-medium text-gray-900 dark:text-white",
+      sortable: true
     },
     {
       header: "Rejection Ground Action",
       accessorKey: "rejectionGroundAction",
       className: "text-gray-600 dark:text-gray-300",
+      sortable: true
     },
     {
       header: "Action",
@@ -74,13 +79,14 @@ const ManageRejectionGround: React.FC = () => {
           data={data}
           title="Rejection Grounds"
           emptyMessage="No rejection grounds found."
-          pagination={{
-            currentPage,
-            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
-            totalItems,
-            itemsPerPage: limit,
-            onPageChange: (page) => setCurrentPage(page),
-          }}
+          {...tableProps}
+          pagination={meta ? {
+            currentPage: meta.currentPage,
+            totalPages: meta.totalPages,
+            totalItems: meta.totalItems,
+            itemsPerPage: meta.itemsPerPage,
+            onPageChange: (newPage) => setPage(newPage)
+          } : undefined}
           actionButton={
             <Button className="flex items-center gap-2" onClick={() => console.log('Add new rejection ground clicked')}>
               <Plus className="w-4 h-4" />

@@ -1,31 +1,44 @@
 import React, { useState, useMemo } from "react";
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
-import TableLoader from "../../../components/Common/TableLoader";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
 import type { Column } from "../../../types/Table";
-import { getManageAppInputFieldData } from "../../../api/managedataApi";
+import { useServerTable } from "../../../hooks/useServerTable";
+import { getManageAppInputFieldData, getManageAppInputFieldFilters } from "../../../api/managedataApi";
 import type { ManageAppInputFieldData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 
 const ManageAppInputField: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['manage-app-input', currentPage, limit],
-    queryFn: () => getManageAppInputFieldData({ page: currentPage, limit }),
+    queryKey: ['manage-app-input', apiParams],
+    queryFn: () => getManageAppInputFieldData(apiParams),
+    placeholderData: keepPreviousData,
   });
 
   const data = queryResult?.data || [];
-  const totalItems = queryResult?.meta?.totalItems || data.length;
+  const meta = queryResult?.meta || null;
+
+  const { data: filtersData, isFetching: isFilterLoading } = useQuery({
+    queryKey: ["manageAppInputFieldFilters"],
+    queryFn: getManageAppInputFieldFilters,
+    enabled: isFilterOpen,
+  });
 
   const columns: Column<ManageAppInputFieldData>[] = useMemo(() => [
-    { header: "Sl. No.", accessorKey: "slno" },
-    { header: "Field Name", accessorKey: "fieldname" },
-    { header: "Field Type", accessorKey: "fieldtype" },
-    { header: "Field Label", accessorKey: "fieldlabel" },
-    { header: "Field Length", accessorKey: "fieldlength" },
+    { header: "Sl. No.", accessorKey: "slno", sortable: true },
+    { header: "Field Name", accessorKey: "fieldname", sortable: true },
+    { 
+      header: "Field Type", 
+      accessorKey: "fieldtype", 
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.fieldTypes?.map((f: string) => ({ label: f, value: f })) || []
+    },
+    { header: "Field Label", accessorKey: "fieldlabel", sortable: true },
+    { header: "Field Length", accessorKey: "fieldlength", sortable: true },
     {
       header: "Action",
       cell: (item) => {
@@ -39,7 +52,7 @@ const ManageAppInputField: React.FC = () => {
         );
       },
     },
-  ], []);
+  ], [filtersData]);
 
   return (
     <MasterdataPageLayout title="Manage Application Input Field" isLoading={isLoading}>
@@ -53,13 +66,16 @@ const ManageAppInputField: React.FC = () => {
           data={data}
           title="Application Input Fields"
           emptyMessage="No data found."
-          pagination={{
-            currentPage,
-            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
-            totalItems,
-            itemsPerPage: limit,
-            onPageChange: (page) => setCurrentPage(page),
-          }}
+          {...tableProps}
+          onFilterClick={() => setIsFilterOpen(true)}
+          isFilterLoading={isFilterLoading}
+          pagination={meta ? {
+            currentPage: meta.currentPage,
+            totalPages: meta.totalPages,
+            totalItems: meta.totalItems,
+            itemsPerPage: meta.itemsPerPage,
+            onPageChange: (newPage) => setPage(newPage)
+          } : undefined}
         />
       )}
     </MasterdataPageLayout>

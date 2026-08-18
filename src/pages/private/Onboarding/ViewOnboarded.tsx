@@ -1,34 +1,51 @@
 import React, { useState, useMemo } from "react";
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import TableLoader from "../../../components/Common/TableLoader";
 import type { Column } from "../../../types/Table";
-import { getViewOnboardedData } from "../../../api/onboardingApi";
+import { useServerTable } from "../../../hooks/useServerTable";
+import { getViewOnboardedData, getViewOnboardedFilters } from "../../../api/onboardingApi";
 import type { ViewOnboardedData } from "../../../types/onboarding";
 import { RefreshCw, Plus } from "lucide-react";
 import Button from "../../../components/Button/Button";
 
 const ViewOnboarded: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'office_id', 'desc');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['office-list', currentPage, limit],
-    queryFn: () => getViewOnboardedData({ page: currentPage, limit }),
+    queryKey: ['office-list', apiParams],
+    queryFn: () => getViewOnboardedData(apiParams),
+    placeholderData: keepPreviousData,
   });
 
   const data = queryResult?.data || [];
-  const totalItems = queryResult?.meta?.totalItems || data.length;
+  const meta = queryResult?.meta || null;
+
+  const { data: filtersData, isFetching: isFilterLoading } = useQuery({
+    queryKey: ["officeListFilters"],
+    queryFn: getViewOnboardedFilters,
+    enabled: isFilterOpen,
+  });
 
   const columns: Column<ViewOnboardedData>[] = useMemo(() => [
-    { header: "Office ID", accessorKey: "office_id" },
-    { header: "Office Name", accessorKey: "office_name" },
-    { header: "Office Code", accessorKey: "office_code" },
-    { header: "Address", accessorKey: "office_address" },
-    { header: "District", accessorKey: "district" },
+    { header: "Office ID", accessorKey: "office_id", sortable: true },
+    { header: "Office Name", accessorKey: "office_name", sortable: true },
+    { header: "Office Code", accessorKey: "office_code", sortable: true },
+    { header: "Address", accessorKey: "office_address", sortable: true },
+    { 
+      header: "District", 
+      accessorKey: "district", 
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.districts?.map((f: string) => ({ label: f, value: f })) || []
+    },
     { 
       header: "Status", 
       accessorKey: "rec_enable",
+      sortable: true,
+      filterable: true,
+      filterOptions: filtersData?.status?.map((f: string) => ({ label: f, value: f })) || [],
       cell: (item) => (
         <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
           item.rec_enable === 1 ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
@@ -37,8 +54,8 @@ const ViewOnboarded: React.FC = () => {
         </span>
       )
     },
-    { header: "Email", accessorKey: "office_email" },
-    { header: "Admin", accessorKey: "office_admin" },
+    { header: "Email", accessorKey: "office_email", sortable: true },
+    { header: "Admin", accessorKey: "office_admin", sortable: true },
     {
       header: "Action",
       cell: () => (
@@ -51,7 +68,7 @@ const ViewOnboarded: React.FC = () => {
         </Button>
       ),
     },
-  ], []);
+  ], [filtersData]);
 
   return (
     <div className="space-y-6">
@@ -71,13 +88,16 @@ const ViewOnboarded: React.FC = () => {
           data={data}
           title="Onboarded Offices"
           emptyMessage="No onboarded offices found."
-          pagination={{
-            currentPage,
-            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
-            totalItems,
-            itemsPerPage: limit,
-            onPageChange: (page) => setCurrentPage(page),
-          }}
+          {...tableProps}
+          onFilterClick={() => setIsFilterOpen(true)}
+          isFilterLoading={isFilterLoading}
+          pagination={meta ? {
+            currentPage: meta.currentPage,
+            totalPages: meta.totalPages,
+            totalItems: meta.totalItems,
+            itemsPerPage: meta.itemsPerPage,
+            onPageChange: (newPage) => setPage(newPage)
+          } : undefined}
           actionButton={
             <Button 
               className="flex items-center gap-2" 

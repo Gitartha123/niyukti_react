@@ -12,10 +12,24 @@ export const getOnboardingData = async (params?: PaginationParams): Promise<Pagi
   });
 };
 
+export const getOnboardingFilters = async (): Promise<{ parentDepartments: string[], positions: string[], designations: string[] }> => {
+  return apiClient({
+    url: '/onboarding/recruiter-details/filters',
+    method: 'GET',
+  });
+};
+
 export const getViewOnboardedData = async (params?: PaginationParams): Promise<PaginatedResponse<ViewOnboardedData>> => {
   return apiClient({
     url: '/onboarding/office-list',
     method: 'GET',
     params,
+  });
+};
+
+export const getViewOnboardedFilters = async (): Promise<{ districts: string[], status: string[] }> => {
+  return apiClient({
+    url: '/onboarding/office-list/filters',
+    method: 'GET',
   });
 };

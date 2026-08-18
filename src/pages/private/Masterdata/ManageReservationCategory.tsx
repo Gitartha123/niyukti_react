@@ -1,28 +1,29 @@
-import React, { useState, useMemo } from "react";
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo } from "react";
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
 import type { Column } from "../../../types/Table";
+import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageReservationCategoryData } from "../../../api/managedataApi";
 import type { ManageReservationCategoryData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const ManageReservationCategory: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['manage-reservation', currentPage, limit],
-    queryFn: () => getManageReservationCategoryData({ page: currentPage, limit }),
+    queryKey: ['manage-reservation', apiParams],
+    queryFn: () => getManageReservationCategoryData(apiParams),
+    placeholderData: keepPreviousData,
   });
 
   const data = queryResult?.data || [];
-  const totalItems = queryResult?.meta?.totalItems || data.length;
+  const meta = queryResult?.meta || null;
 
   const columns: Column<ManageReservationCategoryData>[] = useMemo(() => [
-    { header: "Sl. No.", accessorKey: "slno" },
-    { header: "Category", accessorKey: "category" },
+    { header: "Sl. No.", accessorKey: "slno", sortable: true },
+    { header: "Category", accessorKey: "category", sortable: true },
     {
       header: "Action",
       cell: (item) => {
@@ -61,13 +62,14 @@ const ManageReservationCategory: React.FC = () => {
           data={data}
           title="Reservation Categories"
           emptyMessage="No reservation categories found."
-          pagination={{
-            currentPage,
-            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
-            totalItems,
-            itemsPerPage: limit,
-            onPageChange: (page) => setCurrentPage(page),
-          }}
+          {...tableProps}
+          pagination={meta ? {
+            currentPage: meta.currentPage,
+            totalPages: meta.totalPages,
+            totalItems: meta.totalItems,
+            itemsPerPage: meta.itemsPerPage,
+            onPageChange: (newPage) => setPage(newPage)
+          } : undefined}
           actionButton={
             <Button className="flex items-center gap-2" onClick={() => console.log('Add new reservation category clicked')}>
               <Plus className="w-4 h-4" />

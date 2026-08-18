@@ -1,29 +1,30 @@
-import React, { useState, useMemo } from "react";
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo } from "react";
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
 import type { Column } from "../../../types/Table";
+import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageDocumentData } from "../../../api/managedataApi";
 import type { ManageDocumentData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const Managedocuments: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const limit = 10;
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['manage-documents', currentPage, limit],
-    queryFn: () => getManageDocumentData({ page: currentPage, limit }),
+    queryKey: ['manage-documents', apiParams],
+    queryFn: () => getManageDocumentData(apiParams),
+    placeholderData: keepPreviousData,
   });
 
   const data = queryResult?.data || [];
-  const totalItems = queryResult?.meta?.totalItems || data.length;
+  const meta = queryResult?.meta || null;
 
   const columns: Column<ManageDocumentData>[] = useMemo(() => [
-    { header: "Sl. No.", accessorKey: "slno" },
-    { header: "Document Name", accessorKey: "documentName" },
-    { header: "Document Display Name", accessorKey: "documentDisplayName" },
+    { header: "Sl. No.", accessorKey: "slno", sortable: true },
+    { header: "Document Name", accessorKey: "documentName", sortable: true },
+    { header: "Document Display Name", accessorKey: "documentDisplayName", sortable: true },
     {
       header: "Action",
       cell: (item) => {
@@ -62,13 +63,14 @@ const Managedocuments: React.FC = () => {
           data={data}
           title="Documents"
           emptyMessage="No documents found."
-          pagination={{
-            currentPage,
-            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
-            totalItems,
-            itemsPerPage: limit,
-            onPageChange: (page) => setCurrentPage(page),
-          }}
+          {...tableProps}
+          pagination={meta ? {
+            currentPage: meta.currentPage,
+            totalPages: meta.totalPages,
+            totalItems: meta.totalItems,
+            itemsPerPage: meta.itemsPerPage,
+            onPageChange: (newPage) => setPage(newPage)
+          } : undefined}
           actionButton={
             <Button className="flex items-center gap-2" onClick={() => console.log('Add new document clicked')}>
               <Plus className="w-4 h-4" />
