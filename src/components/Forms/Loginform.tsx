@@ -9,13 +9,18 @@ import { setCredentials } from "../../redux/slices/authSlice";
 import { User, Lock } from "lucide-react";
 import FormInput from "./ForminputText";
 import { login } from "../../api/userManagementApi";
-import { validateField, isRequired } from "../../utils/validation";
+import { isRequired } from "../../utils/validation";
+import { useForm } from "../../hooks/useForm";
 
 const Loginform: React.FC = () => {
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
+    const { values, errors, handleChange, validateAll, setBackendErrors } = useForm(
+        { username: "", password: "" },
+        {
+            username: [{ check: isRequired, message: "Username is required" }],
+            password: [{ check: isRequired, message: "Password is required" }]
+        }
+    );
     const [error, setError] = useState("");
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
@@ -24,31 +29,19 @@ const Loginform: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError("");
-        setFieldErrors({});
 
-        const userError = validateField(username, [{ check: isRequired, message: "Username is required" }]);
-        const passError = validateField(password, [{ check: isRequired, message: "Password is required" }]);
-
-        if (userError || passError) {
-            setFieldErrors({
-                username: userError || "",
-                password: passError || "",
-            });
+        if (!validateAll()) {
             return;
         }
 
         setLoading(true);
 
         try {
-            const response = await login(username, password);
+            const response = await login(values.username, values.password);
             console.log("Login Success:", response);
 
-            // The backend sends back the user object along with the token in cookies
             if (response.user) {
-                // Update Redux state with the new user
                 dispatch(setCredentials(response.user));
-
-                // Redirect to the dashboard
                 navigate("/dashboard");
             }
         } catch (err: any) {
@@ -57,8 +50,7 @@ const Loginform: React.FC = () => {
             const backendFieldErrors = err?.response?.data?.fieldErrors;
 
             if (backendFieldErrors) {
-                setFieldErrors(backendFieldErrors);
-                // Also set the general error to something simple if there are field errors
+                setBackendErrors(backendFieldErrors);
                 setError(backendMsg === "Validation failed" ? "Please fix the errors below" : backendMsg);
             } else {
                 setError(backendMsg);
@@ -87,9 +79,9 @@ const Loginform: React.FC = () => {
                     type="text"
                     placeholder="Enter username"
                     icon={User}
-                    value={username}
-                    onChange={(e: any) => setUsername(e.target.value)}
-                    error={fieldErrors.username}
+                    value={values.username}
+                    onChange={handleChange}
+                    error={errors.username}
                 />
 
                 <FormInput
@@ -98,9 +90,9 @@ const Loginform: React.FC = () => {
                     type="password"
                     placeholder="Enter password"
                     icon={Lock}
-                    value={password}
-                    onChange={(e: any) => setPassword(e.target.value)}
-                    error={fieldErrors.password}
+                    value={values.password}
+                    onChange={handleChange}
+                    error={errors.password}
                 />
 
                 <div className="flex justify-end">

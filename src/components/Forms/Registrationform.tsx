@@ -18,12 +18,12 @@ import {
   isRequired,
   isAlphabetic,
   isValidPhone,
-  isValidEmail,
-  validateField
+  isValidEmail
 } from "../../utils/validation";
+import { useForm } from "../../hooks/useForm";
 
 const RegistrationForm: React.FC = () => {
-  const [formData, setFormData] = useState({
+  const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors } = useForm({
     agencyName: "",
     position: "",
     state: "",
@@ -34,62 +34,43 @@ const RegistrationForm: React.FC = () => {
     email: "",
     address: "",
     remark: "",
+  }, {
+    agencyName: [{ check: isRequired, message: "This field is required" }],
+    position: [{ check: isRequired, message: "This field is required" }],
+    state: [{ check: isRequired, message: "This field is required" }],
+    district: [{ check: isRequired, message: "This field is required" }],
+    contactPerson: [
+      { check: isRequired, message: "This field is required" },
+      { check: isAlphabetic, message: "Only alphabets are allowed" }
+    ],
+    mobile: [
+      { check: isRequired, message: "This field is required" },
+      { check: isValidPhone, message: "Enter a valid 10-digit mobile number" }
+    ],
+    email: [
+      { check: isRequired, message: "This field is required" },
+      { check: isValidEmail, message: "Enter a valid email address" }
+    ]
   });
 
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    // Clear error on change
-    if (fieldErrors[name]) {
-      setFieldErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errors: Record<string, string> = {};
-
-    const req = { check: isRequired, message: "This field is required" };
-
-    const agencyError = validateField(formData.agencyName, [req]);
-    if (agencyError) errors.agencyName = agencyError;
-
-    const positionError = validateField(formData.position, [req]);
-    if (positionError) errors.position = positionError;
-
-    const stateError = validateField(formData.state, [req]);
-    if (stateError) errors.state = stateError;
-
-    const districtError = validateField(formData.district, [req]);
-    if (districtError) errors.district = districtError;
-
-    const contactPersonError = validateField(formData.contactPerson, [
-      req,
-      { check: isAlphabetic, message: "Only alphabets are allowed" }
-    ]);
-    if (contactPersonError) errors.contactPerson = contactPersonError;
-
-    const mobileError = validateField(formData.mobile, [
-      req,
-      { check: isValidPhone, message: "Enter a valid 10-digit mobile number" }
-    ]);
-    if (mobileError) errors.mobile = mobileError;
-
-    const emailError = validateField(formData.email, [
-      req,
-      { check: isValidEmail, message: "Enter a valid email address" }
-    ]);
-    if (emailError) errors.email = emailError;
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
+    
+    if (!validateAll()) {
       return;
     }
 
     // Submit logic here
     console.log("Submitting:", formData);
+    
+    // Example of setting backend errors if API call fails:
+    // try {
+    //   await submitRegistration(formData);
+    // } catch (err: any) {
+    //   if (err?.response?.data?.fieldErrors) {
+    //     setBackendErrors(err.response.data.fieldErrors);
+    //   }
+    // }
   };
 
   return (

@@ -1,0 +1,89 @@
+import { useState, useCallback, type ChangeEvent } from 'react';
+import { validateField } from '../utils/validation';
+
+export type ValidationRule = {
+    check: (val: any) => boolean;
+    message: string;
+};
+
+export type ValidationSchema<T> = {
+    [K in keyof T]?: ValidationRule[];
+};
+
+export function useForm<T extends Record<string, any>>(
+    initialValues: T,
+    validationSchema: ValidationSchema<T>
+) {
+    const [values, setValues] = useState<T>(initialValues);
+    const [errors, setErrors] = useState<Partial<Record<keyof T, string>>>({});
+
+    const setFieldValue = useCallback((name: keyof T, value: any, validate = true) => {
+        setValues((prev) => ({
+            ...prev,
+            [name]: value
+        }));
+
+        if (validate) {
+            const rules = validationSchema[name];
+            if (rules) {
+                const error = validateField(value, rules);
+                setErrors((prev) => ({
+                    ...prev,
+                    [name]: error || ""
+                }));
+            } else {
+                setErrors((prev) => ({
+                    ...prev,
+                    [name]: ""
+                }));
+            }
+        }
+    }, [validationSchema]);
+
+    const handleChange = useCallback((
+        e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+    ) => {
+        const { name, value } = e.target;
+        setFieldValue(name as keyof T, value);
+    }, [setFieldValue]);
+
+    const validateAll = useCallback(() => {
+        const newErrors: Partial<Record<keyof T, string>> = {};
+        let isValid = true;
+
+        for (const key in validationSchema) {
+            const rules = validationSchema[key as keyof T];
+            if (rules) {
+                const error = validateField(values[key as keyof T], rules);
+                if (error) {
+                    newErrors[key as keyof T] = error;
+                    isValid = false;
+                }
+            }
+        }
+
+        setErrors(newErrors);
+        return isValid;
+    }, [values, validationSchema]);
+
+    const setBackendErrors = useCallback((backendErrors: Record<string, string>) => {
+        setErrors((prev) => ({ ...prev, ...backendErrors }));
+    }, []);
+
+    const resetForm = useCallback(() => {
+        setValues(initialValues);
+        setErrors({});
+    }, [initialValues]);
+
+    return {
+        values,
+        errors,
+        handleChange,
+        setFieldValue,
+        validateAll,
+        setBackendErrors,
+        resetForm,
+        setValues,
+        setErrors
+    };
+}
