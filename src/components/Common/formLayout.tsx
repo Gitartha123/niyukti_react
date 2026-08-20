@@ -45,28 +45,32 @@ const FormLayout = ({
             ${image ? "md:w-1/2 p-6 md:p-8" : ""}
           `}
         >
-          <div className="mb-6 text-center">
-            <h1
-              className="
-                text-2xl font-bold
-                text-blue-900 dark:text-blue-400
-                md:text-3xl
-              "
-            >
-              {title}
-            </h1>
+          {(title || subtitle) && (
+            <div className="mb-6 text-center">
+              {title && (
+                <h1
+                  className="
+                    text-2xl font-bold
+                    text-blue-900 dark:text-blue-400
+                    md:text-3xl
+                  "
+                >
+                  {title}
+                </h1>
+              )}
 
-            {subtitle && (
-              <p
-                className="
-                  mt-2 text-sm
-                  text-slate-500 dark:text-slate-400
-                "
-              >
-                {subtitle}
-              </p>
-            )}
-          </div>
+              {subtitle && (
+                <p
+                  className="
+                    mt-2 text-sm
+                    text-slate-500 dark:text-slate-400
+                  "
+                >
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="space-y-5">
             {children}

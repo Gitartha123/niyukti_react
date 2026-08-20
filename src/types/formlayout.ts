@@ -1,5 +1,5 @@
 export interface formlayout {
-  title: string;
+  title?: string;
   subtitle?: string;
   children: React.ReactNode;
   image?: string;

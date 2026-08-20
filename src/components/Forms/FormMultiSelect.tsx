@@ -14,6 +14,7 @@ interface FormMultiSelectProps {
     placeholder?: string;
     icon?: React.ElementType;
     error?: string;
+    required?: boolean;
 }
 
 const FormMultiSelect: React.FC<FormMultiSelectProps> = ({
@@ -23,7 +24,8 @@ const FormMultiSelect: React.FC<FormMultiSelectProps> = ({
     onChange,
     placeholder = "Select options...",
     icon: Icon,
-    error
+    error,
+    required
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -59,6 +61,7 @@ const FormMultiSelect: React.FC<FormMultiSelectProps> = ({
             {label && (
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
                     {label}
+                    {required && <span className="text-red-500 ml-1">*</span>}
                 </label>
             )}
 

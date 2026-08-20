@@ -33,3 +33,11 @@ export const getViewOnboardedFilters = async (): Promise<{ districts: string[], 
     method: 'GET',
   });
 };
+
+export const addOffice = async (data: any): Promise<any> => {
+  return apiClient({
+    url: '/onboarding/office',
+    method: 'POST',
+    data,
+  });
+};

@@ -9,6 +9,7 @@ const FormInput: React.FC<FormInputProps> = ({
     onChange,
     error,
     icon: Icon,
+    required,
     ...props
 }) => {
     return (
@@ -23,6 +24,7 @@ const FormInput: React.FC<FormInputProps> = ({
                     "
                 >
                     {label}
+                    {required && <span className="text-red-500 ml-1">*</span>}
                 </label>
             )}
 
@@ -74,6 +76,7 @@ const FormInput: React.FC<FormInputProps> = ({
 
                         transition
                     `}
+                    required={required}
                     {...props}
                 />
             </div>

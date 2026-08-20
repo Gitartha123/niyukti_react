@@ -8,8 +8,10 @@ import { getManageReservationCategoryData } from "../../../api/managedataApi";
 import type { ManageReservationCategoryData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const ManageReservationCategory: React.FC = () => {
+  const navigate = useNavigate();
   const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
@@ -71,7 +73,7 @@ const ManageReservationCategory: React.FC = () => {
             onPageChange: (newPage) => setPage(newPage)
           } : undefined}
           actionButton={
-            <Button className="flex items-center gap-2" onClick={() => console.log('Add new reservation category clicked')}>
+            <Button className="flex items-center gap-2" onClick={() => navigate('/master-data/reservation/add')}>
               <Plus className="w-4 h-4" />
               <span>Add new reservation category</span>
             </Button>

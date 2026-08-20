@@ -121,5 +121,10 @@ export const getManageDepartmentUserData = async (params: PaginationParams = { p
   return { data, meta: result.meta };
 };
 
-
-
+export const addDepartmentUser = async (data: any): Promise<any> => {
+  return apiClient({
+    url: '/users/department',
+    method: 'POST',
+    data,
+  });
+};

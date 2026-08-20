@@ -8,6 +8,7 @@ const FormTextarea: React.FC<FormTextareaProps> = ({
     onChange,
     error,
     icon: Icon,
+    required,
     ...props
 }) => {
     return (
@@ -23,6 +24,7 @@ const FormTextarea: React.FC<FormTextareaProps> = ({
                     "
                 >
                     {label}
+                    {required && <span className="text-red-500 ml-1">*</span>}
                 </label>
             )}
 
@@ -72,6 +74,7 @@ const FormTextarea: React.FC<FormTextareaProps> = ({
 
                         transition
                     `}
+                    required={required}
                     {...props}
                 />
 

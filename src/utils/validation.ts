@@ -50,11 +50,32 @@ export const isAlphabetic = (value: string): boolean => {
     return alphaRegex.test(value);
 };
 
-// Check if a string contains only letters and numbers
+// Check if a string contains only letters and numbers (with spaces)
 export const isAlphaNumeric = (value: string): boolean => {
     if (!value) return true;
     const alphaNumRegex = /^[a-zA-Z0-9\s]+$/;
     return alphaNumRegex.test(value);
+};
+
+// Check if a string contains only letters and numbers (NO spaces)
+export const isAlphaNumericStrict = (value: string): boolean => {
+    if (!value) return true;
+    const alphaNumRegex = /^[a-zA-Z0-9]+$/;
+    return alphaNumRegex.test(value);
+};
+
+// Check if a string contains only letters, numbers, underscores, and dashes
+export const isAlphaDash = (value: string): boolean => {
+    if (!value) return true;
+    const alphaDashRegex = /^[a-zA-Z0-9_-]+$/;
+    return alphaDashRegex.test(value);
+};
+
+// Check if a string contains letters, numbers, spaces, and basic punctuation
+export const isAlphaNumericChars = (value: string): boolean => {
+    if (!value) return true;
+    const alphaNumCharsRegex = /^[a-zA-Z0-9\s.,\-\/\(\)]+$/;
+    return alphaNumCharsRegex.test(value);
 };
 
 // Check for a strong password (min 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char)
@@ -85,10 +106,11 @@ export const isValidUrl = (url: string): boolean => {
  */
 export const validateField = (
     value: any, 
-    rules: { check: (val: any) => boolean; message: string }[]
+    rules: { check: (val: any, allValues?: any) => boolean; message: string }[],
+    allValues?: any
 ): string | null => {
     for (const rule of rules) {
-        if (!rule.check(value)) {
+        if (!rule.check(value, allValues)) {
             return rule.message;
         }
     }

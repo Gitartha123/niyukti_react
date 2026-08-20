@@ -5,6 +5,7 @@ export interface PaginationParams {
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   filters?: Record<string, any> | string;
+  office_id?: string | number;
 }
 
 export interface PaginatedResponse<T> {

@@ -8,6 +8,7 @@ const FormSelect: React.FC<FormSelectProps> = ({
     error,
     icon: Icon,
     children,
+    required,
     ...props
 }) => {
     return (
@@ -23,6 +24,7 @@ const FormSelect: React.FC<FormSelectProps> = ({
                     "
                 >
                     {label}
+                    {required && <span className="text-red-500 ml-1">*</span>}
                 </label>
             )}
 
@@ -71,6 +73,7 @@ const FormSelect: React.FC<FormSelectProps> = ({
 
                         transition
                     `}
+                    required={required}
                     {...props}
                 >
                     {children}

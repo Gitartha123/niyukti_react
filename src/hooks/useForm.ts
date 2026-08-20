@@ -2,7 +2,7 @@ import { useState, useCallback, type ChangeEvent } from 'react';
 import { validateField } from '../utils/validation';
 
 export type ValidationRule = {
-    check: (val: any) => boolean;
+    check: (val: any, allValues?: any) => boolean;
     message: string;
 };
 
@@ -18,26 +18,29 @@ export function useForm<T extends Record<string, any>>(
     const [errors, setErrors] = useState<Partial<Record<keyof T, string>>>({});
 
     const setFieldValue = useCallback((name: keyof T, value: any, validate = true) => {
-        setValues((prev) => ({
-            ...prev,
-            [name]: value
-        }));
+        setValues((prev) => {
+            const newValues = {
+                ...prev,
+                [name]: value
+            };
 
-        if (validate) {
+            if (validate) {
             const rules = validationSchema[name];
             if (rules) {
-                const error = validateField(value, rules);
-                setErrors((prev) => ({
-                    ...prev,
+                const error = validateField(value, rules, newValues);
+                setErrors((prevErrors) => ({
+                    ...prevErrors,
                     [name]: error || ""
                 }));
             } else {
-                setErrors((prev) => ({
-                    ...prev,
+                setErrors((prevErrors) => ({
+                    ...prevErrors,
                     [name]: ""
                 }));
             }
-        }
+            } // ADDED MISSING BRACE
+            return newValues;
+        });
     }, [validationSchema]);
 
     const handleChange = useCallback((
@@ -54,7 +57,7 @@ export function useForm<T extends Record<string, any>>(
         for (const key in validationSchema) {
             const rules = validationSchema[key as keyof T];
             if (rules) {
-                const error = validateField(values[key as keyof T], rules);
+                const error = validateField(values[key as keyof T], rules, values);
                 if (error) {
                     newErrors[key as keyof T] = error;
                     isValid = false;

@@ -91,7 +91,7 @@ const AddUrl: React.FC = () => {
                         <div className="flex justify-center p-8">Loading form...</div>
                     ) : (
                         <form className="space-y-6" onSubmit={handleSubmit}>
-
+                            <p className="text-sm text-red-500 italic">* fields are mandatory</p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <FormInput
                                     label="Controller Name"
@@ -149,6 +149,7 @@ const AddUrl: React.FC = () => {
                                         onChange={(values) => {
                                             setFieldValue("menu_item", values as string[]);
                                         }}
+                                        required
                                         error={fieldErrors.menu_item}
                                     />
                                 </div>

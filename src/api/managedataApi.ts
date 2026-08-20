@@ -58,6 +58,14 @@ export const getManageReservationCategoryData = async (params?: PaginationParams
   };
 };
 
+export const addRejectionGround = async (data: { ground: string, post_code: string | number, office_id?: string | number }): Promise<any> => {
+  return apiClient({
+    url: '/master-data/rejection',
+    method: 'POST',
+    data,
+  });
+};
+
 export const getManageRejectionGroundData = async (params?: PaginationParams): Promise<PaginatedResponse<ManageRejectionGroundData>> => {
   const response: any = await apiClient({
     url: '/master-data/rejection',
@@ -74,4 +82,43 @@ export const getManageRejectionGroundData = async (params?: PaginationParams): P
       rejectionGroundAction: item.ground
     }))
   };
+};
+
+export const getStates = async (): Promise<any[]> => {
+  return apiClient({
+    url: '/common/states',
+    method: 'GET',
+  });
+};
+
+export const getPosts = async (officeId?: number): Promise<any[]> => {
+  return apiClient({
+    url: '/common/posts',
+    method: 'GET',
+    params: (officeId !== undefined && officeId !== null) ? { office_id: officeId } : undefined,
+  });
+};
+
+export const addQualification = async (data: { q_name: string, q_displayname: string }): Promise<any> => {
+  return apiClient({
+    url: '/master-data/qualifications',
+    method: 'POST',
+    data,
+  });
+};
+
+export const addDocument = async (data: { docname: string, doc_display: string }): Promise<any> => {
+  return apiClient({
+    url: '/master-data/documents',
+    method: 'POST',
+    data,
+  });
+};
+
+export const addReservationCategory = async (data: { category: string; office_id?: number | string }): Promise<any> => {
+  return apiClient({
+    url: '/master-data/reservation',
+    method: 'POST',
+    data,
+  });
 };

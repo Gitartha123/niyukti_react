@@ -41,8 +41,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
       }`}
     >
       {/* Sidebar Header with Logo */}
-      <div className="flex items-center justify-center p-6 border-b border-white/10 shrink-0">
-        <a href="/" className="group flex items-center">
+      <div className="flex flex-col items-center justify-center p-6 border-b border-white/10 shrink-0">
+        <a href="/" className="group flex items-center mb-3">
           <AppImage
             src={niyukti_logo}
             className="h-10 w-auto transition-transform duration-300 group-hover:scale-105"
@@ -50,6 +50,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
             loading="eager"
           />
         </a>
+        {user?.username && (
+          <div className="text-sm font-bold tracking-wider text-white/90 uppercase">
+            {user.username}
+          </div>
+        )}
       </div>
 
       {/* Sidebar Navigation */}

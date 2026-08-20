@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useNavigate } from "react-router-dom";
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
 import type { Column } from "../../../types/Table";
@@ -10,7 +11,8 @@ import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
 
 const Managedocuments: React.FC = () => {
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
+  const navigate = useNavigate();
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'desc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
     queryKey: ['manage-documents', apiParams],
@@ -72,7 +74,7 @@ const Managedocuments: React.FC = () => {
             onPageChange: (newPage) => setPage(newPage)
           } : undefined}
           actionButton={
-            <Button className="flex items-center gap-2" onClick={() => console.log('Add new document clicked')}>
+            <Button className="flex items-center gap-2" onClick={() => navigate('/master-data/documents/add')}>
               <Plus className="w-4 h-4" />
               <span>Add new document</span>
             </Button>

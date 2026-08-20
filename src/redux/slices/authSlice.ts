@@ -6,6 +6,8 @@ export interface User {
   username: string;
   name: string;
   role: number;
+  office_id?: number;
+  user_level?: number;
 }
 
 interface AuthState {

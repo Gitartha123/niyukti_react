@@ -1,6 +1,25 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Filter, Loader2 } from "lucide-react";
 import type { Column } from "../../types/Table";
+
+const COLOR_PALETTES = [
+  { bg: 'bg-blue-100 dark:bg-blue-900/40', text: 'text-blue-700 dark:text-blue-300', border: 'border-blue-200 dark:border-blue-800', ring: 'ring-blue-500/50' },
+  { bg: 'bg-emerald-100 dark:bg-emerald-900/40', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-200 dark:border-emerald-800', ring: 'ring-emerald-500/50' },
+  { bg: 'bg-amber-100 dark:bg-amber-900/40', text: 'text-amber-700 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800', ring: 'ring-amber-500/50' },
+  { bg: 'bg-rose-100 dark:bg-rose-900/40', text: 'text-rose-700 dark:text-rose-300', border: 'border-rose-200 dark:border-rose-800', ring: 'ring-rose-500/50' },
+  { bg: 'bg-purple-100 dark:bg-purple-900/40', text: 'text-purple-700 dark:text-purple-300', border: 'border-purple-200 dark:border-purple-800', ring: 'ring-purple-500/50' },
+  { bg: 'bg-cyan-100 dark:bg-cyan-900/40', text: 'text-cyan-700 dark:text-cyan-300', border: 'border-cyan-200 dark:border-cyan-800', ring: 'ring-cyan-500/50' },
+  { bg: 'bg-fuchsia-100 dark:bg-fuchsia-900/40', text: 'text-fuchsia-700 dark:text-fuchsia-300', border: 'border-fuchsia-200 dark:border-fuchsia-800', ring: 'ring-fuchsia-500/50' },
+  { bg: 'bg-teal-100 dark:bg-teal-900/40', text: 'text-teal-700 dark:text-teal-300', border: 'border-teal-200 dark:border-teal-800', ring: 'ring-teal-500/50' }
+];
+
+const getColorForValue = (value: string) => {
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) {
+    hash = value.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return COLOR_PALETTES[Math.abs(hash) % COLOR_PALETTES.length];
+};
 
 interface FilterCardTableProps<T> {
   columns: Column<T>[];
@@ -34,7 +53,9 @@ export function FilterCardTable<T>({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showFilterDropdown]);
 
-  const filterableColumns = columns.filter(c => c.filterable && c.accessorKey);
+  const filterableColumns = useMemo(() => {
+    return columns.filter(c => c.filterable && c.accessorKey);
+  }, [columns]);
 
   const handleFilterClick = () => {
     if (filterableColumns.length > 0) {
@@ -82,7 +103,7 @@ export function FilterCardTable<T>({
               Clear
             </button>
           </div>
-          <div className="flex flex-col gap-3 max-h-64 overflow-y-auto p-1">
+          <div className="flex flex-col gap-3 max-h-[300px] overflow-y-auto p-1 pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full dark:[&::-webkit-scrollbar-track]:bg-slate-800 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600">
             {filterableColumns.map(col => (
               <div key={col.accessorKey as string} className="flex flex-col gap-2">
                 <label className="text-xs font-bold text-gray-700 dark:text-slate-300">
@@ -135,16 +156,23 @@ export function FilterCardTable<T>({
                     )}
                   </div>
                 ) : col.filterOptions ? (
-                  <div className="flex flex-col gap-1 max-h-32 overflow-y-auto pl-1">
+                  <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pl-1 pr-2 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full dark:[&::-webkit-scrollbar-thumb]:bg-slate-600">
                     {col.filterOptions.map(opt => {
                       const isChecked = Array.isArray(localFilters[col.accessorKey as string]) 
                         ? localFilters[col.accessorKey as string].includes(opt.value) 
                         : localFilters[col.accessorKey as string] === opt.value;
+                        
+                      const colors = getColorForValue(opt.label || opt.value.toString());
+                      
                       return (
-                        <label key={opt.value} className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-400 cursor-pointer">
+                        <label 
+                          key={opt.value} 
+                          className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-full cursor-pointer transition-all border ${isChecked ? `${colors.bg} ${colors.text} ${colors.border} ring-1 ring-offset-1 ring-offset-white dark:ring-offset-slate-800 ${colors.ring} shadow-sm` : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800/50 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-300'}`}
+                        >
                           <input
                             type="checkbox"
                             checked={isChecked}
+                            className="sr-only"
                             onChange={(e) => {
                               const newLocal = { ...localFilters };
                               const currentValues = Array.isArray(newLocal[col.accessorKey as string]) 
@@ -165,7 +193,6 @@ export function FilterCardTable<T>({
                               }
                               setLocalFilters(newLocal);
                             }}
-                            className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                           />
                           {opt.label}
                         </label>

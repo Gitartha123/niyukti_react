@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { useSelector } from "react-redux";
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
@@ -8,13 +9,18 @@ import { getManageRejectionGroundData } from "../../../api/managedataApi";
 import type { ManageRejectionGroundData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 import { Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const ManageRejectionGround: React.FC = () => {
+  const navigate = useNavigate();
   const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
+  const office_id = useSelector((state: any) => state.auth.user?.office_id);
+
+  const extendedApiParams = { ...apiParams, office_id };
 
   const { data: queryResult, isLoading, isError } = useQuery({
-    queryKey: ['manage-rejection-ground', apiParams],
-    queryFn: () => getManageRejectionGroundData(apiParams),
+    queryKey: ['manage-rejection-ground', extendedApiParams],
+    queryFn: () => getManageRejectionGroundData(extendedApiParams),
     placeholderData: keepPreviousData,
   });
 
@@ -88,7 +94,7 @@ const ManageRejectionGround: React.FC = () => {
             onPageChange: (newPage) => setPage(newPage)
           } : undefined}
           actionButton={
-            <Button className="flex items-center gap-2" onClick={() => console.log('Add new rejection ground clicked')}>
+            <Button className="flex items-center gap-2" onClick={() => navigate('/master-data/rejection/add')}>
               <Plus className="w-4 h-4" />
               <span>Add new rejection ground</span>
             </Button>

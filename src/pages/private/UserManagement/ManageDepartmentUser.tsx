@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { Plus } from "lucide-react";
 import Table from "../../../components/Table/Table";
 import UserManagementPageLayout from "../../../components/DashboardModules/UserManagement/UserManagementPageLayout";
 import type { Column } from "../../../types/Table";
@@ -9,6 +11,7 @@ import type { ManageDepartmentUserData } from "../../../types/userManagement";
 import Button from "../../../components/Button/Button";
 
 const ManageDepartmentUser: React.FC = () => {
+  const navigate = useNavigate();
   const { tableProps, apiParams, setPage } = useServerTable(10, 'userId', 'asc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
@@ -133,6 +136,12 @@ const ManageDepartmentUser: React.FC = () => {
           totalPages: meta.totalPages,
           onPageChange: (newPage) => setPage(newPage)
         } : undefined}
+        actionButton={
+          <Button className="flex items-center gap-2" onClick={() => navigate('/users/department/add')}>
+            <Plus className="w-4 h-4" />
+            <span>Add new user</span>
+          </Button>
+        }
       />
     </UserManagementPageLayout>
   );

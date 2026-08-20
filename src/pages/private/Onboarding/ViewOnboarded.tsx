@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import TableLoader from "../../../components/Common/TableLoader";
@@ -10,6 +11,7 @@ import { RefreshCw, Plus } from "lucide-react";
 import Button from "../../../components/Button/Button";
 
 const ViewOnboarded: React.FC = () => {
+  const navigate = useNavigate();
   const { tableProps, apiParams, setPage } = useServerTable(10, 'office_id', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
@@ -101,7 +103,7 @@ const ViewOnboarded: React.FC = () => {
           actionButton={
             <Button 
               className="flex items-center gap-2" 
-              onClick={() => console.log('Create New Office clicked')} 
+              onClick={() => navigate('/onboarding/add')} 
             >
               <Plus className="w-4 h-4" />
               <span>Create New Office</span>
