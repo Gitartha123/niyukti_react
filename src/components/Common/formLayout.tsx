@@ -9,7 +9,7 @@ const FormLayout = ({
   width = "max-w-xl",
 }: formlayout) => {
   return (
-    <section className="w-full px-4 py-8">
+    <section className="w-full px-4 pt-2 pb-8">
       <div
         className={`
           mx-auto ${width}

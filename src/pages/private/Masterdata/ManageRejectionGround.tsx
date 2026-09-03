@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 
 const ManageRejectionGround: React.FC = () => {
   const navigate = useNavigate();
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
   const office_id = useSelector((state: any) => state.auth.user?.office_id);
 
   const extendedApiParams = { ...apiParams, office_id };

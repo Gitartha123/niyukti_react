@@ -56,8 +56,9 @@ class ErrorBoundary extends Component<Props, State> {
                 We encountered an unexpected error while trying to render this page.
             </p>
             
-            {this.state.error && (
+            {import.meta.env.MODE !== 'production' && this.state.error && (
                 <div className="mb-8 p-4 bg-slate-100 dark:bg-slate-800 rounded text-left overflow-auto max-w-2xl max-h-48 text-sm font-mono text-red-600 dark:text-red-400">
+                    <p className="font-bold mb-2">Developer Error Details (Hidden in Production):</p>
                     {this.state.error.toString()}
                 </div>
             )}

@@ -15,7 +15,26 @@ export interface ApiClientParams {
 // Replace with your actual environment variable or default backend URL
 const DEFAULT_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
-export const axiosInstance = axios.create();
+export const axiosInstance = axios.create({
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'X-XSRF-TOKEN',
+  withCredentials: true,
+});
+
+import { sanitizeData } from '../utils/sanitize';
+
+// Global request interceptor to sanitize all outgoing payloads
+axiosInstance.interceptors.request.use((config) => {
+  if (config.data && ['post', 'put', 'patch'].includes(config.method?.toLowerCase() || '')) {
+    // Only sanitize JSON/Object data, skip FormData as it handles files
+    if (!(config.data instanceof FormData)) {
+      config.data = sanitizeData(config.data);
+    }
+  }
+  return config;
+}, (error) => {
+  return Promise.reject(error);
+});
 
 /**
  * A common API client function to make requests without calling axios directly every time.
@@ -39,6 +58,12 @@ export const apiClient = async <T = unknown>({
     withCredentials: true,
     headers: { ...headers },
   };
+
+  // Manually attach CSRF token for cross-origin requests
+  const csrfTokenMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+  if (csrfTokenMatch && csrfTokenMatch[1]) {
+    config.headers!['X-XSRF-TOKEN'] = decodeURIComponent(csrfTokenMatch[1]);
+  }
 
   // 2. Handle Content-Type
   if (isFormData) {

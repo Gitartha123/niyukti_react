@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { axiosInstance } from '../api/apiClient';
 
 interface AxiosInterceptorProps {
@@ -23,7 +24,7 @@ const AxiosInterceptor: React.FC<AxiosInterceptorProps> = ({ children }) => {
             navigate('/unauthorized');
           } else if (status >= 500) {
             console.error("Server Error:", error.response.data);
-            alert("An unexpected server error occurred. Please try again later.");
+            toast.error("An unexpected server error occurred. Please try again later.");
           }
         }
         return Promise.reject(error);

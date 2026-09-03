@@ -101,7 +101,7 @@ const AddRejectionGround: React.FC = () => {
                                 <option value="" disabled>{isLoadingPosts ? "Loading..." : "Select a Post"}</option>
                                 {posts?.map((post: any) => (
                                     <option key={post.post_code} value={post.post_code}>
-                                        {post.post_name}
+                                        {post.post_name} (ID: {post.post_code})
                                     </option>
                                 ))}
                             </FormSelect>

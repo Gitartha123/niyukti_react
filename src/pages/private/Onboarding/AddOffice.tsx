@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
@@ -9,7 +9,7 @@ import { Map, Hash, Building, MapPin, ToggleRight, Mail } from "lucide-react";
 import { isRequired, isValidEmail, isAlphaNumericStrict, isAlphaNumericChars } from "../../../utils/validation";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { getStates } from "../../../api/managedataApi";
+import { getStates, generateOfficeCode } from "../../../api/managedataApi";
 import { addOffice } from "../../../api/onboardingApi";
 
 const AddOffice: React.FC = () => {
@@ -31,6 +31,7 @@ const AddOffice: React.FC = () => {
         };
         fetchStates();
     }, []);
+
 
     const { values: formData, errors: fieldErrors, handleChange, setFieldValue, validateAll, setBackendErrors, resetForm } = useForm({
         state: "",
@@ -67,6 +68,31 @@ const AddOffice: React.FC = () => {
             { check: isValidEmail, message: "Please enter a valid email address" }
         ]
     });
+
+    const prevStateRef = useRef(formData.state);
+
+    useEffect(() => {
+        if (formData.state === prevStateRef.current) return;
+        prevStateRef.current = formData.state;
+
+        const fetchOfficeCode = async () => {
+            if (formData.state) {
+                try {
+                    const response: any = await generateOfficeCode(formData.state);
+                    const newCode = response?.data?.office_code || response?.office_code;
+                    if (newCode) {
+                        setFieldValue("office_code", newCode);
+                    }
+                } catch (error) {
+                    console.error("Failed to generate office code:", error);
+                    toast.error("Failed to generate office code");
+                }
+            } else {
+                setFieldValue("office_code", "");
+            }
+        };
+        fetchOfficeCode();
+    }, [formData.state, setFieldValue]);
 
     const handleReset = () => {
         resetForm();
@@ -149,6 +175,7 @@ const AddOffice: React.FC = () => {
                             onChange={handleChange}
                             required
                             error={fieldErrors.office_code}
+                            disabled={true} // Auto-generated
                         />
 
                         <FormInput

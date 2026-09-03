@@ -12,7 +12,7 @@ import { Plus } from "lucide-react";
 
 const Managedocuments: React.FC = () => {
   const navigate = useNavigate();
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'desc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
     queryKey: ['manage-documents', apiParams],

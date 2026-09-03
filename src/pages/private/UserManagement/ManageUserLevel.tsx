@@ -12,7 +12,7 @@ import Button from "../../../components/Button/Button";
 
 const ManageUserLevel: React.FC = () => {
   const navigate = useNavigate();
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'levelId', 'asc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({

@@ -56,12 +56,13 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
             <Link
               key={index}
               to={item.href || "#"}
-              className={`py-2 px-3 rounded-lg text-sm transition-colors ${item.isActive
+              className={`flex items-center gap-2 py-2 px-3 rounded-lg text-sm transition-colors ${item.isActive
                   ? "bg-white/10 font-medium text-white"
                   : "text-indigo-200 hover:text-white hover:bg-white/5"
                 }`}
             >
-              {item.title}
+              {item.icon && <span className={item.isActive ? "text-white" : "text-indigo-300"}>{item.icon}</span>}
+              <span>{item.title}</span>
             </Link>
           ))}
         </div>

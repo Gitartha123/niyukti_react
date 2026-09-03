@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { TableProps } from "../../types/Table";
 import { FilterCardTable } from "./FilterCardTable";
@@ -34,6 +34,56 @@ function Table<T>({
   };
 
   const currentFontSize = FONT_SIZES[fontSizeIndex];
+
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
+
+  const checkScrollability = () => {
+    if (tableContainerRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = tableContainerRef.current;
+      setCanScrollLeft(scrollLeft > 0);
+      setCanScrollRight(Math.ceil(scrollLeft + clientWidth) < scrollWidth);
+    }
+  };
+
+  useEffect(() => {
+    checkScrollability();
+    window.addEventListener('resize', checkScrollability);
+    return () => window.removeEventListener('resize', checkScrollability);
+  }, [data, columns]);
+
+  const scrollTable = (direction: 'left' | 'right') => {
+    if (tableContainerRef.current) {
+      const scrollAmount = direction === 'left' ? -300 : 300;
+      tableContainerRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeElement = document.activeElement;
+      const isInput = activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA' || activeElement?.tagName === 'SELECT';
+      
+      if (isInput) return;
+
+      if (e.key === 'ArrowLeft') {
+        if (canScrollLeft) {
+          e.preventDefault();
+          scrollTable('left');
+        }
+      } else if (e.key === 'ArrowRight') {
+        if (canScrollRight) {
+          e.preventDefault();
+          scrollTable('right');
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isHovering, canScrollLeft, canScrollRight]);
 
   return (
     <div className="w-full flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 transition-colors">
@@ -107,7 +157,46 @@ function Table<T>({
       </div>
 
       {/* Table Container for Responsiveness */}
-      <div className="overflow-x-auto">
+      <div 
+        className="relative group" 
+        onMouseEnter={() => setIsHovering(true)}
+        onMouseLeave={() => setIsHovering(false)}
+      >
+        {/* Sticky Scroll Buttons Wrapper */}
+        <div className="absolute inset-0 pointer-events-none flex justify-between z-10 px-2">
+          <div className="h-full flex items-start">
+            {/* Left Scroll Button */}
+            {canScrollLeft && (
+              <button
+                onClick={() => scrollTable('left')}
+                className={`sticky top-[50vh] -mt-5 pointer-events-auto w-10 h-10 flex items-center justify-center bg-white text-black shadow-lg shadow-indigo-500/50 rounded-full border-2 border-indigo-600 hover:bg-gray-50 hover:scale-110 transition-all duration-200 opacity-100`}
+                aria-label="Scroll Left"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+            )}
+          </div>
+          
+          <div className="h-full flex items-start">
+            {/* Right Scroll Button */}
+            {canScrollRight && (
+              <button
+                onClick={() => scrollTable('right')}
+                className={`sticky top-[50vh] -mt-5 pointer-events-auto w-10 h-10 flex items-center justify-center bg-white text-black shadow-lg shadow-indigo-500/50 rounded-full border-2 border-indigo-600 hover:bg-gray-50 hover:scale-110 transition-all duration-200 opacity-100`}
+                aria-label="Scroll Right"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div 
+          ref={tableContainerRef}
+          onScroll={checkScrollability}
+          className="overflow-x-auto w-full pb-1 [&::-webkit-scrollbar]:hidden"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
         <table className={`min-w-full divide-y divide-gray-200 dark:divide-slate-800 transition-all duration-200 ${currentFontSize}`}>
           <thead className="bg-gray-50 dark:bg-slate-800/50">
             <tr>
@@ -168,6 +257,7 @@ function Table<T>({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Pagination Footer */}

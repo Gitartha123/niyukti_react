@@ -12,5 +12,5 @@ export interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
     ) => void;
     error?: string;
     icon?: LucideIcon;
-    
+    tooltip?: React.ReactNode;
 }

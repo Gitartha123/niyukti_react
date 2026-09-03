@@ -8,6 +8,7 @@ export interface User {
   role: number;
   office_id?: number;
   user_level?: number;
+  permitted_routes?: string[];
 }
 
 interface AuthState {

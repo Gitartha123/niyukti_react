@@ -1,13 +1,15 @@
-import { memo } from "react";
+import React, { useEffect, memo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
-import { type RootState } from "../../redux/store";
+import { type AppDispatch, type RootState } from "../../redux/store";
 import { logout } from "../../redux/slices/authSlice";
+import { fetchUserMenu } from "../../redux/slices/menuSlice";
 import { logoutUser } from "../../api/userManagementApi";
-import { LayoutDashboard, ClipboardList, Database, Users, Shield, LogOut } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import AppImage from "../Image/Image";
 import niyukti_logo from "../../assets/images/public/logo/niyukti_logo_dark_theme.png";
 import SidebarItem from "../Common/SidebarItem";
+import { iconMap } from "../../utils/iconMap";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -16,11 +18,13 @@ interface SidebarProps {
 const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { user } = useSelector((state: RootState) => state.auth);
-  
-  // user_level corresponds to the 'role' property in our Redux auth state
-  const userRole = user?.role;
+  const { menuTree, isLoading } = useSelector((state: RootState) => state.menu);
+
+  useEffect(() => {
+    dispatch(fetchUserMenu());
+  }, [dispatch]);
 
   const handleLogout = async () => {
     try {
@@ -50,9 +54,9 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
             loading="eager"
           />
         </a>
-        {user?.username && (
-          <div className="text-sm font-bold tracking-wider text-white/90 uppercase">
-            {user.username}
+        {user?.name && (
+          <div className="text-sm font-bold tracking-wider text-white/90 uppercase text-center mt-1">
+            {user.name}
           </div>
         )}
       </div>
@@ -60,57 +64,47 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
       {/* Sidebar Navigation */}
       <div className="flex-1 overflow-y-auto py-6 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         <nav className="px-4 space-y-2">
-          <SidebarItem
-            href="/dashboard"
-            icon={<LayoutDashboard className="h-5 w-5" />}
-            title="Dashboard"
-            isActive={pathname === "/dashboard"}
-          />
-          
-          {/* Only show these menu items if user_level === 0 */}
-          {userRole === 0 && (
-            <>
-              <SidebarItem
-                icon={<ClipboardList className="h-5 w-5" />}
-                title="Onboarding"
-                isActive={pathname.startsWith("/onboarding")}
-                dropdownItems={[
-                  { title: "Approve Request", href: "/onboarding/approve", isActive: pathname === "/onboarding/approve" },
-                  { title: "View Onboarded", href: "/onboarding/view", isActive: pathname === "/onboarding/view" }
-                ]}
-              />
-              <SidebarItem
-                icon={<Database className="h-5 w-5" />}
-                title="Master Data"
-                isActive={pathname.startsWith("/master-data")}
-                dropdownItems={[
-                  { title: "Edit Application Input Field", href: "/master-data/edit-input", isActive: pathname === "/master-data/edit-input" },
-                  { title: "Manage Qualification name", href: "/master-data/qualifications", isActive: pathname === "/master-data/qualifications" },
-                  { title: "Manage Document Name", href: "/master-data/documents", isActive: pathname === "/master-data/documents" },
-                  { title: "Manage Reservation category", href: "/master-data/reservation", isActive: pathname === "/master-data/reservation" },
-                  { title: "Manage Rejection Ground", href: "/master-data/rejection", isActive: pathname === "/master-data/rejection" }
-                ]}
-              />
-              <SidebarItem
-                icon={<Users className="h-5 w-5" />}
-                title="User Management"
-                isActive={pathname.startsWith("/users")}
-                dropdownItems={[
-                  { title: "Audit Trail", href: "/users/audit-trail", isActive: pathname === "/users/audit-trail" },
-                  { title: "Manage User levels", href: "/users/levels", isActive: pathname === "/users/levels" },
-                  { title: "Manage Department User", href: "/users/department", isActive: pathname === "/users/department" }
-                ]}
-              />
-              <SidebarItem
-                icon={<Shield className="h-5 w-5" />}
-                title="Authorization Matrix"
-                isActive={pathname.startsWith("/auth-matrix")}
-                dropdownItems={[
-                  { title: "Manage URLs", href: "/auth-matrix/urls", isActive: pathname === "/auth-matrix/urls" },
-                  { title: "URL-Userlevel Mapping", href: "/auth-matrix/mapping", isActive: pathname === "/auth-matrix/mapping" }
-                ]}
-              />
-            </>
+          {isLoading ? (
+            <div className="text-center text-sm text-indigo-300 mt-4">Loading menus...</div>
+          ) : (
+            menuTree.map((menu) => {
+              // Dashboard is a special case since it's a single item usually
+              const isDashboard = menu.menu_name === 'Dashboard' && menu.items.length === 1 && menu.items[0].route_path === '/dashboard';
+              
+              if (isDashboard) {
+                return (
+                  <SidebarItem
+                    key={menu.id}
+                    href={menu.items[0].route_path}
+                    icon={menu.icon_name && iconMap[menu.icon_name] ? iconMap[menu.icon_name] : <Menu className="h-5 w-5" />}
+                    title={menu.menu_name}
+                    isActive={pathname === menu.items[0].route_path}
+                  />
+                );
+              }
+
+              // Normal grouped menus
+              return (
+                <SidebarItem
+                  key={menu.id}
+                  icon={menu.icon_name && iconMap[menu.icon_name] ? iconMap[menu.icon_name] : <Menu className="h-5 w-5" />}
+                  title={menu.menu_name}
+                  isActive={menu.items.some(item => pathname.startsWith(item.route_path))}
+                  dropdownItems={menu.items.map(item => {
+                    const mappedIcon = item.icon_name && iconMap[item.icon_name] 
+                      ? React.cloneElement(iconMap[item.icon_name] as React.ReactElement<{ className?: string }>, { className: "h-4 w-4" }) 
+                      : <Menu className="h-4 w-4 opacity-70" />;
+                      
+                    return {
+                      title: item.item_name,
+                      href: item.route_path,
+                      isActive: pathname === item.route_path,
+                      icon: mappedIcon
+                    };
+                  })}
+                />
+              );
+            })
           )}
         </nav>
       </div>

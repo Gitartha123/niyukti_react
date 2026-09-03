@@ -23,11 +23,16 @@ const ManageRejectionGround = lazy(() => import("../pages/private/Masterdata/Man
 const AddRejectionGround = lazy(() => import("../pages/private/Masterdata/AddRejectionGround"));
 const AuditTrail = lazy(() => import("../pages/private/UserManagement/AuditTrail"));
 const ManageUserLevel = lazy(() => import("../pages/private/UserManagement/ManageUserLevel"));
+const AddUserLevel = lazy(() => import("../pages/private/UserManagement/AddUserLevel"));
 const ManageDepartmentUser = lazy(() => import("../pages/private/UserManagement/ManageDepartmentUser"));
 const AddDepartmentUser = lazy(() => import("../pages/private/UserManagement/AddDepartmentUser"));
-const ManageUrls = lazy(() => import("../pages/private/AuthorizationMatrix/ManageUrls"));
-const AddUrl = lazy(() => import("../pages/private/AuthorizationMatrix/AddUrl"));
-const UrlUserlevelMapping = lazy(() => import("../pages/private/AuthorizationMatrix/UrlUserlevelMapping"));
+const ManageMenus = lazy(() => import("../pages/private/AuthorizationMatrix/ManageMenus"));
+const AddMenu = lazy(() => import("../pages/private/AuthorizationMatrix/AddMenu"));
+const ManageMenuItems = lazy(() => import("../pages/private/AuthorizationMatrix/ManageMenuItems"));
+const AddMenuItem = lazy(() => import("../pages/private/AuthorizationMatrix/AddMenuItem"));
+const ManageAuthRoutes = lazy(() => import("../pages/private/AuthorizationMatrix/ManageAuthRoutes"));
+const AddAuthRoute = lazy(() => import("../pages/private/AuthorizationMatrix/AddAuthRoute"));
+const AssignRoutePermissions = lazy(() => import("../pages/private/AuthorizationMatrix/AssignRoutePermissions"));
 const Login = lazy(() => import("../pages/public/Login"));
 const Unauthorized = lazy(() => import("../pages/public/Unauthorized"));
 const Dashboard = lazy(() => import("../pages/private/Dashboard"));
@@ -59,7 +64,7 @@ const AppRoutes: React.FC = () => {
                                 </Route>
 
                                 {/* Private Routes */}
-                                <Route element={<ProtectedRoute allowedRoles={[0]} />}>
+                                <Route element={<ProtectedRoute />}>
                                     <Route element={<DashboardLayout />}>
                                         <Route path="/dashboard" element={<Dashboard />} />
                                         <Route path="/onboarding/approve" element={<ManageOnboard />} />
@@ -76,11 +81,20 @@ const AppRoutes: React.FC = () => {
                                         <Route path="/master-data/rejection/add" element={<AddRejectionGround />} />
                                         <Route path="/users/audit-trail" element={<AuditTrail />} />
                                         <Route path="/users/levels" element={<ManageUserLevel />} />
+                                        <Route path="/users/levels/add" element={<AddUserLevel />} />
                                         <Route path="/users/department" element={<ManageDepartmentUser />} />
                                         <Route path="/users/department/add" element={<AddDepartmentUser />} />
-                                        <Route path="/auth-matrix/urls" element={<ManageUrls />} />
-                                        <Route path="/auth-matrix/urls/add" element={<AddUrl />} />
-                                        <Route path="/auth-matrix/mapping" element={<UrlUserlevelMapping />} />
+                                        <Route path="/auth-matrix/menus" element={<ManageMenus />} />
+                                        <Route path="/auth-matrix/menus/add" element={<AddMenu />} />
+                                        <Route path="/auth-matrix/menus/edit/:id" element={<AddMenu />} />
+                                        <Route path="/auth-matrix/menu-items" element={<ManageMenuItems />} />
+                                        <Route path="/auth-matrix/menu-items/add" element={<AddMenuItem />} />
+                                        <Route path="/auth-matrix/menu-items/edit/:id" element={<AddMenuItem />} />
+
+                                        <Route path="/auth-matrix/routes" element={<ManageAuthRoutes />} />
+                                        <Route path="/auth-matrix/routes/add" element={<AddAuthRoute />} />
+                                        <Route path="/auth-matrix/routes/edit/:id" element={<AddAuthRoute />} />
+                                        <Route path="/auth-matrix/route-permissions" element={<AssignRoutePermissions />} />
                                     </Route>
                                 </Route>
                             </Routes>

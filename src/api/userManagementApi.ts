@@ -128,3 +128,36 @@ export const addDepartmentUser = async (data: any): Promise<any> => {
     data,
   });
 };
+
+export const generateUserName = async (officeId: number): Promise<{ username: string }> => {
+    return apiClient({
+        url: `/common/generate-username/${officeId}`,
+        method: 'GET'
+    });
+};
+
+export const addUserLevel = async (data: { level_name: string }): Promise<any> => {
+  return apiClient({
+    url: '/users/levels',
+    method: 'POST',
+    data,
+  });
+};
+
+export const getOffices = async (officeId?: number): Promise<any[]> => {
+    return apiClient({
+        url: '/common/offices',
+        method: 'GET',
+        params: officeId !== undefined ? { office_id: officeId } : undefined
+    });
+};
+export const getUserLevels = async (officeId?: number, userLevel?: number): Promise<any[]> => {
+    return apiClient({
+        url: '/common/user-levels',
+        method: 'GET',
+        params: {
+            office_id: officeId !== undefined ? officeId : undefined,
+            user_level: userLevel !== undefined ? userLevel : undefined
+        }
+    });
+};

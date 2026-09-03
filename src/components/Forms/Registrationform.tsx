@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import FormLayout from "../Common/formLayout";
 import FormInput from "./ForminputText";
 import FormSelect from "../Forms/ForminputSelect";
@@ -23,7 +23,7 @@ import {
 import { useForm } from "../../hooks/useForm";
 
 const RegistrationForm: React.FC = () => {
-  const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors } = useForm({
+  const { values: formData, errors: fieldErrors, handleChange, validateAll } = useForm({
     agencyName: "",
     position: "",
     state: "",

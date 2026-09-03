@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
 import FormSelect from "../../../components/Forms/ForminputSelect";
@@ -8,20 +9,41 @@ import Button from "../../../components/Button/Button";
 import { Building, User, Shield, Lock, UserCircle, Briefcase, Phone, Mail } from "lucide-react";
 import UserManagementPageLayout from "../../../components/DashboardModules/UserManagement/UserManagementPageLayout";
 import { isRequired, isAlphaNumericStrict, isMaxLength, isValidPhone, isValidEmail } from "../../../utils/validation";
+import { strongPasswordRules } from "../../../utils/passwordPolicy";
+import PasswordPolicyTooltip from "../../../components/Common/PasswordPolicyTooltip";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { addDepartmentUser } from "../../../api/userManagementApi";
+import { addDepartmentUser, getOffices, getUserLevels, generateUserName } from "../../../api/userManagementApi";
 
 const AddDepartmentUser: React.FC = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
+    
+    const userOfficeId = useSelector((state: any) => state.auth.user?.office_id);
+    const loggedInUserLevel = useSelector((state: any) => state.auth.user?.user_level);
 
-    // TODO: Replace with actual API calls to fetch offices and user levels
-    const officeList: any[] = [];
-    const userLevelList: any[] = [];
+    const [officeList, setOfficeList] = useState<any[]>([]);
+    const [userLevelList, setUserLevelList] = useState<any[]>([]);
 
-    const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors, resetForm } = useForm({
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const [offices, levels] = await Promise.all([
+                    getOffices(userOfficeId),
+                    getUserLevels(userOfficeId, loggedInUserLevel)
+                ]);
+                setOfficeList(offices);
+                setUserLevelList(levels);
+            } catch (error) {
+                console.error("Failed to fetch form data", error);
+                toast.error("Failed to load form data");
+            }
+        };
+        fetchData();
+    }, [userOfficeId, loggedInUserLevel]);
+
+    const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors, resetForm, setFieldValue } = useForm({
         office: "",
         user_name: "",
         user_level: "",
@@ -42,10 +64,7 @@ const AddDepartmentUser: React.FC = () => {
         user_level: [
             { check: isRequired, message: "Please select a User Level" }
         ],
-        access_key: [
-            { check: isRequired, message: "Password is required" },
-            { check: (val) => val.length >= 8, message: "Password must be at least 8 characters" }
-        ],
+        access_key: strongPasswordRules,
         reaccess_key: [
             { check: isRequired, message: "Please retype your password" },
             { check: (val, allValues) => val === allValues.access_key, message: "Passwords do not match" }
@@ -73,6 +92,22 @@ const AddDepartmentUser: React.FC = () => {
         resetForm();
     };
 
+    const handleOfficeChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+        handleChange(e);
+        const officeId = parseInt(e.target.value, 10);
+        if (!isNaN(officeId)) {
+            try {
+                const response = await generateUserName(officeId);
+                setFieldValue("user_name", response.username);
+            } catch (error) {
+                console.error("Failed to generate username:", error);
+                toast.error("Failed to auto-generate username");
+            }
+        } else {
+            setFieldValue("user_name", "");
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -84,7 +119,16 @@ const AddDepartmentUser: React.FC = () => {
         setLoading(true);
 
         try {
-            await addDepartmentUser(formData);
+            // Find office_code corresponding to selected office_id
+            const selectedOffice = officeList.find((o: any) => o.office_id === parseInt(formData.office, 10));
+            const office_code = selectedOffice ? selectedOffice.office_code : "";
+
+            const payload = {
+                ...formData,
+                office_code
+            };
+
+            await addDepartmentUser(payload);
             queryClient.invalidateQueries({ queryKey: ['manageDepartmentUser'] });
             toast.success("User created successfully!");
             resetForm();
@@ -122,14 +166,14 @@ const AddDepartmentUser: React.FC = () => {
                                 name="office"
                                 icon={Building}
                                 value={formData.office}
-                                onChange={handleChange}
+                                onChange={handleOfficeChange}
                                 required
                                 error={fieldErrors.office}
                             >
                                 <option value="" disabled>Select an Office</option>
                                 {officeList?.map((office: any) => (
-                                    <option key={office.id} value={office.id}>
-                                        {office.name}
+                                    <option key={office.office_id} value={office.office_id}>
+                                        {office.office_name} (Code: {office.office_code})
                                     </option>
                                 ))}
                             </FormSelect>
@@ -137,12 +181,13 @@ const AddDepartmentUser: React.FC = () => {
                             <FormInput
                                 label="System Generated User Name"
                                 name="user_name"
-                                placeholder="User Name"
+                                placeholder="User Name (Auto-Generated)"
                                 icon={User}
                                 value={formData.user_name}
                                 onChange={handleChange}
                                 required
                                 error={fieldErrors.user_name}
+                                readOnly={true}
                             />
 
                             <FormSelect
@@ -156,8 +201,8 @@ const AddDepartmentUser: React.FC = () => {
                             >
                                 <option value="" disabled>Select a User Level</option>
                                 {userLevelList?.map((level: any) => (
-                                    <option key={level.id} value={level.id}>
-                                        {level.name}
+                                    <option key={level.level_id} value={level.level_id}>
+                                        {level.level_name}
                                     </option>
                                 ))}
                             </FormSelect>
@@ -180,6 +225,7 @@ const AddDepartmentUser: React.FC = () => {
                                 type="password"
                                 placeholder="Type Your Password"
                                 icon={Lock}
+                                tooltip={<PasswordPolicyTooltip />}
                                 value={formData.access_key}
                                 onChange={handleChange}
                                 required
@@ -192,6 +238,7 @@ const AddDepartmentUser: React.FC = () => {
                                 type="password"
                                 placeholder="Retype Your Password"
                                 icon={Lock}
+                                tooltip={<PasswordPolicyTooltip />}
                                 value={formData.reaccess_key}
                                 onChange={handleChange}
                                 required

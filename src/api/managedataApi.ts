@@ -91,6 +91,14 @@ export const getStates = async (): Promise<any[]> => {
   });
 };
 
+export const generateOfficeCode = async (stateCode: string): Promise<{ office_code: string }> => {
+  return apiClient({
+    url: '/common/generate-office-code',
+    method: 'GET',
+    params: { state_code: stateCode }
+  });
+};
+
 export const getPosts = async (officeId?: number): Promise<any[]> => {
   return apiClient({
     url: '/common/posts',
@@ -120,5 +128,16 @@ export const addReservationCategory = async (data: { category: string; office_id
     url: '/master-data/reservation',
     method: 'POST',
     data,
+  });
+};
+
+export const getUserLevels = async (officeId?: number, userLevel?: number): Promise<any[]> => {
+  return apiClient({
+    url: '/common/user-levels',
+    method: 'GET',
+    params: {
+      ...(officeId !== undefined ? { office_id: officeId } : {}),
+      ...(userLevel !== undefined ? { user_level: userLevel } : {}),
+    }
   });
 };

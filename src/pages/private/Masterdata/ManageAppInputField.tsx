@@ -9,7 +9,7 @@ import type { ManageAppInputFieldData } from "../../../types/managedata";
 import Button from "../../../components/Button/Button";
 
 const ManageAppInputField: React.FC = () => {
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'asc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({

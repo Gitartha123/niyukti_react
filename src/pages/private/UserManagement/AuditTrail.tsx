@@ -8,7 +8,7 @@ import type { AuditTrailData } from "../../../types/userManagement";
 import { useServerTable } from "../../../hooks/useServerTable";
 
 const AuditTrail: React.FC = () => {
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'dateTime', 'desc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: queryResult, isLoading, isError } = useQuery({
