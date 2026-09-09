@@ -31,10 +31,11 @@ const FormSelect: React.FC<FormSelectProps> = ({
     // Extract options from children
     const options = React.Children.toArray(children).map(child => {
         if (React.isValidElement(child) && child.type === 'option') {
+            const props = child.props as React.OptionHTMLAttributes<HTMLOptionElement>;
             return {
-                value: child.props.value,
-                label: child.props.children,
-                disabled: child.props.disabled
+                value: props.value,
+                label: props.children,
+                disabled: props.disabled
             };
         }
         return null;
@@ -87,10 +88,14 @@ const FormSelect: React.FC<FormSelectProps> = ({
                         text-slate-900 dark:text-white cursor-pointer
                         flex items-center justify-between
                         transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
+                        ${(props.disabled || props.readOnly) ? 'opacity-60 cursor-not-allowed bg-slate-50 dark:bg-slate-900' : ''}
                     `}
-                    onClick={() => setIsOpen(!isOpen)}
-                    tabIndex={0}
+                    onClick={() => {
+                        if (!props.disabled && !props.readOnly) setIsOpen(!isOpen);
+                    }}
+                    tabIndex={props.disabled || props.readOnly ? -1 : 0}
                     onKeyDown={(e) => {
+                        if (props.disabled || props.readOnly) return;
                         if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             setIsOpen(!isOpen);

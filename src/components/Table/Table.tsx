@@ -6,12 +6,12 @@ import { FilterCardTable } from "./FilterCardTable";
 // Font size options
 const FONT_SIZES = ["text-sm", "text-base", "text-lg"];
 
-function Table<T>({ 
-  columns, 
-  data, 
-  title, 
-  emptyMessage = "No data available", 
-  actionButton, 
+function Table<T>({
+  columns,
+  data,
+  title,
+  emptyMessage = "No data available",
+  actionButton,
   pagination,
   searchTerm,
   onSearch,
@@ -24,7 +24,7 @@ function Table<T>({
   onFilterChange
 }: TableProps<T>) {
   const [fontSizeIndex, setFontSizeIndex] = useState(0); // Default to text-sm
- 
+
   const increaseFont = () => {
     setFontSizeIndex((prev) => Math.min(prev + 1, FONT_SIZES.length - 1));
   };
@@ -65,7 +65,7 @@ function Table<T>({
     const handleKeyDown = (e: KeyboardEvent) => {
       const activeElement = document.activeElement;
       const isInput = activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA' || activeElement?.tagName === 'SELECT';
-      
+
       if (isInput) return;
 
       if (e.key === 'ArrowLeft') {
@@ -94,7 +94,7 @@ function Table<T>({
         ) : (
           <div />
         )}
-        
+
         {/* Toolbar Actions */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Search Bar */}
@@ -111,7 +111,7 @@ function Table<T>({
 
           {/* Filter Component */}
           {columns.some(col => col.filterable) && (
-            <FilterCardTable 
+            <FilterCardTable
               columns={columns}
               filters={filters}
               onFilterChange={onFilterChange}
@@ -119,7 +119,7 @@ function Table<T>({
               isLoading={isFilterLoading}
             />
           )}
-          
+
           {/* Divider */}
           <div className="h-6 w-px bg-gray-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
 
@@ -145,7 +145,7 @@ function Table<T>({
               +
             </button>
           </div>
-          
+
           {/* Custom Action Button */}
           {actionButton && (
             <>
@@ -157,8 +157,8 @@ function Table<T>({
       </div>
 
       {/* Table Container for Responsiveness */}
-      <div 
-        className="relative group" 
+      <div
+        className="relative group"
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
       >
@@ -176,7 +176,7 @@ function Table<T>({
               </button>
             )}
           </div>
-          
+
           <div className="h-full flex items-start">
             {/* Right Scroll Button */}
             {canScrollRight && (
@@ -191,72 +191,71 @@ function Table<T>({
           </div>
         </div>
 
-        <div 
+        <div
           ref={tableContainerRef}
           onScroll={checkScrollability}
           className="overflow-x-auto w-full pb-1 [&::-webkit-scrollbar]:hidden"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-        <table className={`min-w-full divide-y divide-gray-200 dark:divide-slate-800 transition-all duration-200 ${currentFontSize}`}>
-          <thead className="bg-gray-50 dark:bg-slate-800/50">
-            <tr>
-              {columns.map((col, index) => (
-                <th
-                  key={index}
-                  scope="col"
-                  onClick={() => {
-                    if (col.sortable && col.accessorKey && onSort) {
-                      onSort(col.accessorKey as string);
-                    }
-                  }}
-                  className={`px-6 py-4 text-left font-semibold uppercase tracking-wider ${col.sortable ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 select-none" : ""} text-gray-600 dark:text-slate-300 ${col.className || ""}`}
-                >
-                  <div className="flex items-center gap-1">
-                    {col.header}
-                    {col.sortable && (
-                      <ArrowUpDown 
-                        className={`h-4 w-4 transition-colors ${
-                          sortBy === col.accessorKey 
-                            ? (sortDirection === 'desc' ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-900 dark:text-slate-100') 
-                            : 'text-gray-300 dark:text-slate-600'
-                        }`} 
-                      />
-                    )}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="bg-white dark:bg-slate-900 divide-y divide-gray-200 dark:divide-slate-800">
-            {data.length > 0 ? (
-              data.map((item, rowIndex) => (
-                <tr key={rowIndex} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                  {columns.map((col, colIndex) => (
-                    <td
-                      key={colIndex}
-                      className={`px-6 py-4 whitespace-nowrap text-gray-900 dark:text-slate-200 ${col.className || ""}`}
-                    >
-                      {col.cell
-                        ? col.cell(item, rowIndex)
-                        : col.accessorKey
-                        ? (item[col.accessorKey] as React.ReactNode)
-                        : null}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : (
+          <table className={`min-w-full divide-y divide-gray-200 dark:divide-slate-800 transition-all duration-200 ${currentFontSize}`}>
+            <thead className="bg-gray-50 dark:bg-slate-800/50">
               <tr>
-                <td
-                  colSpan={columns.length}
-                  className="px-6 py-8 text-center text-gray-500 dark:text-slate-400"
-                >
-                  {emptyMessage}
-                </td>
+                {columns.map((col, index) => (
+                  <th
+                    key={index}
+                    scope="col"
+                    onClick={() => {
+                      if (col.sortable && col.accessorKey && onSort) {
+                        onSort(col.accessorKey as string);
+                      }
+                    }}
+                    className={`px-6 py-4 text-left font-semibold uppercase tracking-wider ${col.sortable ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 select-none" : ""} text-gray-600 dark:text-slate-300 ${col.className || ""}`}
+                  >
+                    <div className="flex items-center gap-1">
+                      {col.header}
+                      {col.sortable && (
+                        <ArrowUpDown
+                          className={`h-4 w-4 transition-colors ${sortBy === col.accessorKey
+                              ? (sortDirection === 'desc' ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-900 dark:text-slate-100')
+                              : 'text-gray-300 dark:text-slate-600'
+                            }`}
+                        />
+                      )}
+                    </div>
+                  </th>
+                ))}
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="bg-white dark:bg-slate-900 divide-y divide-gray-200 dark:divide-slate-800">
+              {data.length > 0 ? (
+                data.map((item, rowIndex) => (
+                  <tr key={rowIndex} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                    {columns.map((col, colIndex) => (
+                      <td
+                        key={colIndex}
+                        className={`px-6 py-4 whitespace-nowrap text-gray-900 dark:text-slate-200 ${col.className || ""}`}
+                      >
+                        {col.cell
+                          ? col.cell(item, rowIndex)
+                          : col.accessorKey
+                            ? (item[col.accessorKey] as React.ReactNode)
+                            : null}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={columns.length}
+                    className="px-6 py-8 text-center text-gray-500 dark:text-slate-400"
+                  >
+                    {emptyMessage}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -266,16 +265,16 @@ function Table<T>({
           <span className="text-sm text-gray-600 dark:text-slate-300">
             Showing <span className="font-semibold text-gray-900 dark:text-white">{(pagination.currentPage - 1) * pagination.itemsPerPage + 1}</span> to <span className="font-semibold text-gray-900 dark:text-white">{Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)}</span> of <span className="font-semibold text-gray-900 dark:text-white">{pagination.totalItems}</span> entries
           </span>
-          
+
           <div className="flex items-center gap-1.5">
-            <button 
+            <button
               onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
               disabled={pagination.currentPage === 1}
               className="flex items-center justify-center p-2 rounded-lg text-sm font-medium text-gray-500 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            
+
             {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
               // Simple pagination logic for demo, showing up to 5 pages
               let pageNum = i + 1;
@@ -283,29 +282,28 @@ function Table<T>({
                 pageNum = pagination.currentPage - 2 + i;
                 if (pageNum > pagination.totalPages) return null;
               }
-              
+
               if (pageNum > pagination.totalPages) return null;
 
               return (
-                <button 
+                <button
                   key={pageNum}
                   onClick={() => pagination.onPageChange(pageNum)}
-                  className={`flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium shadow-sm transition-colors ${
-                    pagination.currentPage === pageNum 
-                      ? "text-white bg-indigo-600 border border-indigo-600" 
+                  className={`flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium shadow-sm transition-colors ${pagination.currentPage === pageNum
+                      ? "text-white bg-indigo-600 border border-indigo-600"
                       : "text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800"
-                  }`}
+                    }`}
                 >
                   {pageNum}
                 </button>
               );
             })}
-            
+
             {pagination.totalPages > 5 && pagination.currentPage < pagination.totalPages - 2 && (
               <span className="text-gray-500 dark:text-slate-400 px-1">...</span>
             )}
-            
-            <button 
+
+            <button
               onClick={() => pagination.onPageChange(pagination.currentPage + 1)}
               disabled={pagination.currentPage === pagination.totalPages}
               className="flex items-center justify-center p-2 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"

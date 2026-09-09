@@ -13,6 +13,7 @@ const ManageOnboard = lazy(() => import("../pages/private/Onboarding/ManageOnboa
 const ViewOnboarded = lazy(() => import("../pages/private/Onboarding/ViewOnboarded"));
 const AddOffice = lazy(() => import("../pages/private/Onboarding/AddOffice"));
 const ManageAppInputField = lazy(() => import("../pages/private/Masterdata/ManageAppInputField"));
+const EditAppInputField = lazy(() => import("../pages/private/Masterdata/EditAppInputField"));
 const ManageQualification = lazy(() => import("../pages/private/Masterdata/ManageQualification"));
 const AddQualification = lazy(() => import("../pages/private/Masterdata/AddQualification"));
 const Managedocuments = lazy(() => import("../pages/private/Masterdata/Managedocuments"));
@@ -71,19 +72,26 @@ const AppRoutes: React.FC = () => {
                                         <Route path="/onboarding/view" element={<ViewOnboarded />} />
                                         <Route path="/onboarding/add" element={<AddOffice />} />
                                         <Route path="/master-data/edit-input" element={<ManageAppInputField />} />
+                                        <Route path="/master-data/edit-input/edit/:id" element={<EditAppInputField />} />
                                         <Route path="/master-data/qualifications" element={<ManageQualification />} />
                                         <Route path="/master-data/qualifications/add" element={<AddQualification />} />
+                                        <Route path="/master-data/qualifications/edit/:id" element={<AddQualification />} />
                                         <Route path="/master-data/documents" element={<Managedocuments />} />
                                         <Route path="/master-data/documents/add" element={<AddDocument />} />
+                                        <Route path="/master-data/documents/edit/:id" element={<AddDocument />} />
                                         <Route path="/master-data/reservation" element={<ManageReservationCategory />} />
                                         <Route path="/master-data/reservation/add" element={<AddReservationCategory />} />
+                                        <Route path="/master-data/reservation/edit/:id" element={<AddReservationCategory />} />
                                         <Route path="/master-data/rejection" element={<ManageRejectionGround />} />
                                         <Route path="/master-data/rejection/add" element={<AddRejectionGround />} />
+                                        <Route path="/master-data/rejection/edit/:id" element={<AddRejectionGround />} />
                                         <Route path="/users/audit-trail" element={<AuditTrail />} />
                                         <Route path="/users/levels" element={<ManageUserLevel />} />
                                         <Route path="/users/levels/add" element={<AddUserLevel />} />
+                                        <Route path="/users/levels/edit/:id" element={<AddUserLevel />} />
                                         <Route path="/users/department" element={<ManageDepartmentUser />} />
                                         <Route path="/users/department/add" element={<AddDepartmentUser />} />
+                                        <Route path="/users/department/edit/:id" element={<AddDepartmentUser />} />
                                         <Route path="/auth-matrix/menus" element={<ManageMenus />} />
                                         <Route path="/auth-matrix/menus/add" element={<AddMenu />} />
                                         <Route path="/auth-matrix/menus/edit/:id" element={<AddMenu />} />

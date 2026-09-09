@@ -1,8 +1,8 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getPosts, addRejectionGround } from "../../../api/managedataApi";
+import { getPosts, addRejectionGround, updateRejectionGround } from "../../../api/managedataApi";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
 import FormSelect from "../../../components/Forms/ForminputSelect";
@@ -15,6 +15,9 @@ import { toast } from "react-toastify";
 
 const AddRejectionGround: React.FC = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { id } = useParams();
+    const isEditMode = !!id;
     const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
     const office_id = useSelector((state: any) => state.auth.user?.office_id);
@@ -40,6 +43,14 @@ const AddRejectionGround: React.FC = () => {
         ]
     });
 
+    useEffect(() => {
+        if (isEditMode && location.state) {
+            const item = location.state as any;
+            handleChange({ target: { name: 'post_code', value: item.postCode || item.post_code } } as any);
+            handleChange({ target: { name: 'ground', value: item.rejectionGroundAction || item.ground } } as any);
+        }
+    }, [isEditMode, location.state]);
+
     const handleReset = () => {
         resetForm();
     };
@@ -54,17 +65,25 @@ const AddRejectionGround: React.FC = () => {
         setLoading(true);
 
         try {
-            await addRejectionGround({
-                ...formData,
-                office_id: office_id
-            });
+            if (isEditMode && id) {
+                await updateRejectionGround(id, {
+                    ...formData,
+                    office_id: office_id
+                });
+                toast.success("Rejection Ground updated successfully!");
+            } else {
+                await addRejectionGround({
+                    ...formData,
+                    office_id: office_id
+                });
+                toast.success("Rejection Ground inserted successfully!");
+            }
             queryClient.invalidateQueries({ queryKey: ['manage-rejection-ground'] });
-            toast.success("Rejection Ground inserted successfully!");
             resetForm();
             navigate("/master-data/rejection");
         } catch (err: any) {
             console.error(err);
-            const backendMsg = err?.response?.data?.message || "Failed to insert rejection ground";
+            const backendMsg = err?.response?.data?.message || `Failed to ${isEditMode ? 'update' : 'insert'} rejection ground`;
             const backendFieldErrors = err?.response?.data?.fieldErrors;
 
             if (backendFieldErrors) {
@@ -82,8 +101,8 @@ const AddRejectionGround: React.FC = () => {
         <MasterdataPageLayout isLoading={false}>
             <div className="w-full max-w-4xl mx-auto">
                 <FormLayout
-                    title="Rejection Ground Details"
-                    subtitle="Enter the information for the new rejection ground."
+                    title={isEditMode ? "Edit Rejection Ground" : "Rejection Ground Details"}
+                    subtitle={isEditMode ? "Update the information for the rejection ground." : "Enter the information for the new rejection ground."}
                     width="w-full"
                 >
                     <form className="space-y-6" onSubmit={handleSubmit}>
@@ -120,7 +139,7 @@ const AddRejectionGround: React.FC = () => {
 
                         <div className="flex gap-4 pt-4 border-t border-slate-200 dark:border-slate-700">
                             <Button
-                                text={loading ? "Inserting..." : "Insert"}
+                                text={loading ? (isEditMode ? "Updating..." : "Inserting...") : (isEditMode ? "Update" : "Insert")}
                                 disabled={loading}
                                 type="submit"
                             />

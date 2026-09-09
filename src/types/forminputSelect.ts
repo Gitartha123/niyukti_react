@@ -10,4 +10,5 @@ export interface FormSelectProps extends SelectHTMLAttributes<HTMLSelectElement>
     ) => void;
     error?: string;
     icon?: LucideIcon;
+    readOnly?: boolean;
 }

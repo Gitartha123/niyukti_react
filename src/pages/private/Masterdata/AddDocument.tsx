@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
 import Button from "../../../components/Button/Button";
@@ -8,10 +8,13 @@ import MasterdataPageLayout from "../../../components/DashboardModules/Masterdat
 import { isRequired, isAlphaNumericChars } from "../../../utils/validation";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { addDocument } from "../../../api/managedataApi";
+import { addDocument, updateDocument } from "../../../api/managedataApi";
 
 const AddDocument: React.FC = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { id } = useParams();
+    const isEditMode = !!id;
     const [loading, setLoading] = useState(false);
 
     const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors, resetForm } = useForm({
@@ -27,6 +30,14 @@ const AddDocument: React.FC = () => {
         ]
     });
 
+    useEffect(() => {
+        if (isEditMode && location.state) {
+            const item = location.state as any;
+            handleChange({ target: { name: 'docname', value: item.docname || item.documentName } } as any);
+            handleChange({ target: { name: 'doc_display', value: item.doc_display || item.documentDisplayName } } as any);
+        }
+    }, [isEditMode, location.state]);
+
     const handleReset = () => {
         resetForm();
     };
@@ -41,17 +52,24 @@ const AddDocument: React.FC = () => {
         setLoading(true);
 
         try {
-            // Actual API Call
-            await addDocument({
-                docname: formData.docname,
-                doc_display: formData.doc_display
-            });
-            toast.success("Document inserted successfully!");
+            if (isEditMode && id) {
+                await updateDocument(id, {
+                    docname: formData.docname,
+                    doc_display: formData.doc_display
+                });
+                toast.success("Document updated successfully!");
+            } else {
+                await addDocument({
+                    docname: formData.docname,
+                    doc_display: formData.doc_display
+                });
+                toast.success("Document inserted successfully!");
+            }
             resetForm();
             navigate("/master-data/documents");
         } catch (err: any) {
             console.error(err);
-            const backendMsg = err?.response?.data?.message || "Failed to insert document";
+            const backendMsg = err?.response?.data?.message || `Failed to ${isEditMode ? 'update' : 'insert'} document`;
             const backendFieldErrors = err?.response?.data?.fieldErrors;
 
             if (backendFieldErrors) {
@@ -69,8 +87,8 @@ const AddDocument: React.FC = () => {
         <MasterdataPageLayout isLoading={false}>
             <div className="w-full max-w-4xl mx-auto">
                 <FormLayout
-                    title="Document Details"
-                    subtitle="Enter the information for the new document."
+                    title={isEditMode ? "Edit Document" : "Document Details"}
+                    subtitle={isEditMode ? "Update the information for the document." : "Enter the information for the new document."}
                     width="w-full"
                 >
                     <form className="space-y-6" onSubmit={handleSubmit}>

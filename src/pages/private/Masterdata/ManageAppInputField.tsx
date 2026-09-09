@@ -1,14 +1,17 @@
 import React, { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
+import { Edit2} from "lucide-react";
 import type { Column } from "../../../types/Table";
 import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageAppInputFieldData, getManageAppInputFieldFilters } from "../../../api/managedataApi";
 import type { ManageAppInputFieldData } from "../../../types/managedata";
-import Button from "../../../components/Button/Button";
+
 
 const ManageAppInputField: React.FC = () => {
+  const navigate = useNavigate();
   const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
@@ -43,12 +46,14 @@ const ManageAppInputField: React.FC = () => {
       header: "Action",
       cell: (item) => {
         return (
-          <Button 
-            onClick={() => console.log('Edit', item.slno)}
-            className="px-3 py-1 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-          >
-            Edit
-          </Button>
+          <div className="flex justify-center space-x-2">
+            <button 
+              onClick={() => navigate(`/master-data/edit-input/edit/${item.slno}`, { state: item })}
+              className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+            >
+              <Edit2 size={18} />
+            </button>
+          </div>
         );
       },
     },

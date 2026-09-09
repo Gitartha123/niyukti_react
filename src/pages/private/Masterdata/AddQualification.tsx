@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
 import Button from "../../../components/Button/Button";
@@ -8,10 +8,13 @@ import MasterdataPageLayout from "../../../components/DashboardModules/Masterdat
 import { isRequired, isMaxLength, isAlphaDash, isAlphaNumericChars } from "../../../utils/validation";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { addQualification } from "../../../api/managedataApi";
+import { addQualification, updateQualification } from "../../../api/managedataApi";
 
 const AddQualification: React.FC = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { id } = useParams();
+    const isEditMode = !!id;
     const [loading, setLoading] = useState(false);
 
     const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors, resetForm } = useForm({
@@ -30,6 +33,14 @@ const AddQualification: React.FC = () => {
         ]
     });
 
+    useEffect(() => {
+        if (isEditMode && location.state) {
+            const item = location.state as any;
+            handleChange({ target: { name: 'q_name', value: item.q_name || item.qualificationName } } as any);
+            handleChange({ target: { name: 'q_displayname', value: item.q_displayname || item.qualificationDisplayName } } as any);
+        }
+    }, [isEditMode, location.state]);
+
     const handleReset = () => {
         resetForm();
     };
@@ -44,17 +55,24 @@ const AddQualification: React.FC = () => {
         setLoading(true);
 
         try {
-            // Actual API Call
-            await addQualification({
-                q_name: formData.q_name,
-                q_displayname: formData.q_displayname
-            });
-            toast.success("Qualification inserted successfully!");
+            if (isEditMode && id) {
+                await updateQualification(id, {
+                    q_name: formData.q_name,
+                    q_displayname: formData.q_displayname
+                });
+                toast.success("Qualification updated successfully!");
+            } else {
+                await addQualification({
+                    q_name: formData.q_name,
+                    q_displayname: formData.q_displayname
+                });
+                toast.success("Qualification inserted successfully!");
+            }
             resetForm();
             navigate("/master-data/qualifications");
         } catch (err: any) {
             console.error(err);
-            const backendMsg = err?.response?.data?.message || "Failed to insert qualification";
+            const backendMsg = err?.response?.data?.message || `Failed to ${isEditMode ? 'update' : 'insert'} qualification`;
             const backendFieldErrors = err?.response?.data?.fieldErrors;
 
             if (backendFieldErrors) {
@@ -72,8 +90,8 @@ const AddQualification: React.FC = () => {
         <MasterdataPageLayout isLoading={false}>
             <div className="w-full max-w-4xl mx-auto">
                 <FormLayout
-                    title="Qualification Details"
-                    subtitle="Enter the information for the new qualification."
+                    title={isEditMode ? "Edit Qualification" : "Qualification Details"}
+                    subtitle={isEditMode ? "Update the information for the qualification." : "Enter the information for the new qualification."}
                     width="w-full"
                 >
                     <form className="space-y-6" onSubmit={handleSubmit}>

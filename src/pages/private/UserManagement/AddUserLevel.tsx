@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { ArrowUp, RotateCcw} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import Button from '../../../components/Button/Button';
 import FormInput from '../../../components/Forms/ForminputText';
 import FormLayout from '../../../components/Common/formLayout';
@@ -8,10 +9,14 @@ import UserManagementPageLayout from '../../../components/DashboardModules/UserM
 import { useForm } from '../../../hooks/useForm';
 import { isRequired, isAlphaNumeric } from '../../../utils/validation';
 import { toast } from 'react-toastify';
-import { addUserLevel } from '../../../api/userManagementApi';
+import { addUserLevel, updateUserLevel } from '../../../api/userManagementApi';
 
 const AddUserLevel: React.FC = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { id } = useParams();
+    const isEditMode = !!id;
+    const queryClient = useQueryClient();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors, resetForm } = useForm({
@@ -23,6 +28,13 @@ const AddUserLevel: React.FC = () => {
         ]
     });
 
+    useEffect(() => {
+        if (isEditMode && location.state) {
+            const item = location.state as any;
+            handleChange({ target: { name: 'level_name', value: item.levelName || item.level_name } } as any);
+        }
+    }, [isEditMode, location.state]);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         
@@ -33,13 +45,19 @@ const AddUserLevel: React.FC = () => {
         setIsSubmitting(true);
 
         try {
-            await addUserLevel({ level_name: formData.level_name });
-            toast.success('User level created successfully!');
+            if (isEditMode && id) {
+                await updateUserLevel(parseInt(id), { level_name: formData.level_name });
+                toast.success('User level updated successfully!');
+            } else {
+                await addUserLevel({ level_name: formData.level_name });
+                toast.success('User level created successfully!');
+            }
+            queryClient.invalidateQueries({ queryKey: ['manage-levels'] });
             
             // Navigate back to the list on success
             navigate('/users/levels');
         } catch (err: any) {
-            const backendMsg = err?.response?.data?.message || err.message || 'Failed to add user level';
+            const backendMsg = err?.response?.data?.message || err.message || `Failed to ${isEditMode ? 'update' : 'add'} user level`;
             const backendFieldErrors = err?.response?.data?.fieldErrors;
 
             if (backendFieldErrors) {
@@ -60,8 +78,8 @@ const AddUserLevel: React.FC = () => {
         <UserManagementPageLayout title="" isLoading={false}>
             <div className="max-w-2xl mx-auto">
                 <FormLayout
-                    title="User Level Details"
-                    subtitle="Enter the information for the new user level."
+                    title={isEditMode ? "Edit User Level" : "User Level Details"}
+                    subtitle={isEditMode ? "Update the information for the user level." : "Enter the information for the new user level."}
                     width="w-full"
                 >
                     <form onSubmit={handleSubmit} className="space-y-6">
@@ -84,7 +102,7 @@ const AddUserLevel: React.FC = () => {
                                 className="flex-1 bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-2"
                             >
                                 <ArrowUp className="w-4 h-4" />
-                                {isSubmitting ? 'Inserting...' : 'Insert'}
+                                {isSubmitting ? (isEditMode ? 'Updating...' : 'Inserting...') : (isEditMode ? 'Update' : 'Insert')}
                             </Button>
                             
                             <Button

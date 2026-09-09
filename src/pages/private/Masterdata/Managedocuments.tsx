@@ -3,6 +3,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from "react-router-dom";
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
+import { Edit2, Trash2 } from "lucide-react";
 import type { Column } from "../../../types/Table";
 import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageDocumentData } from "../../../api/managedataApi";
@@ -31,19 +32,19 @@ const Managedocuments: React.FC = () => {
       header: "Action",
       cell: (item) => {
         return (
-          <div className="flex items-center gap-2">
-            <Button 
-              onClick={() => console.log('Edit', item.slno)}
-              className="px-3 py-1 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+          <div className="flex items-center justify-center gap-2">
+            <button 
+              onClick={() => navigate(`/master-data/documents/edit/${item.slno}`, { state: item })}
+              className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
             >
-              Edit
-            </Button>
-            <Button 
+              <Edit2 size={18} />
+            </button>
+            <button 
               onClick={() => console.log('Delete', item.slno)}
-              className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
+              className="p-1 text-red-600 hover:text-red-800 transition-colors"
             >
-              Delete
-            </Button>
+              <Trash2 size={18} />
+            </button>
           </div>
         );
       },

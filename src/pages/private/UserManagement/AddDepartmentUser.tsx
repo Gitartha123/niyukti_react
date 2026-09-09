@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import FormLayout from "../../../components/Common/formLayout";
@@ -13,18 +13,23 @@ import { strongPasswordRules } from "../../../utils/passwordPolicy";
 import PasswordPolicyTooltip from "../../../components/Common/PasswordPolicyTooltip";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { addDepartmentUser, getOffices, getUserLevels, generateUserName } from "../../../api/userManagementApi";
+import { addDepartmentUser, updateDepartmentUser, getOffices, getUserLevels, generateUserName, getManageDepartmentUserData } from "../../../api/userManagementApi";
 
 const AddDepartmentUser: React.FC = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const { id } = useParams<{ id: string }>();
+    const isEditMode = !!id;
     const [loading, setLoading] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(false);
     
     const userOfficeId = useSelector((state: any) => state.auth.user?.office_id);
     const loggedInUserLevel = useSelector((state: any) => state.auth.user?.user_level);
 
     const [officeList, setOfficeList] = useState<any[]>([]);
     const [userLevelList, setUserLevelList] = useState<any[]>([]);
+
+    const isSystemAdmin = loggedInUserLevel === 1;
 
     useEffect(() => {
         const fetchData = async () => {
@@ -33,15 +38,72 @@ const AddDepartmentUser: React.FC = () => {
                     getOffices(userOfficeId),
                     getUserLevels(userOfficeId, loggedInUserLevel)
                 ]);
-                setOfficeList(offices);
-                setUserLevelList(levels);
+                let filteredOffices = offices;
+                if (isSystemAdmin) {
+                    if (filteredOffices.length > 0) {
+                        const defaultOfficeId = filteredOffices[0].office_id;
+                        setFieldValue("office", defaultOfficeId.toString());
+                        try {
+                            const response = await generateUserName(defaultOfficeId);
+                            setFieldValue("user_name", response.username);
+                        } catch (err) {
+                            console.error("Failed to auto-generate username:", err);
+                        }
+                    }
+                }
+                setOfficeList(filteredOffices);
+
+                let filteredLevels = levels;
+                if (isSystemAdmin) {
+                    filteredLevels = levels.filter((l: any) => l.level_id === 2 || l.level_id === 3);
+                }
+                setUserLevelList(filteredLevels);
             } catch (error) {
                 console.error("Failed to fetch form data", error);
                 toast.error("Failed to load form data");
             }
         };
         fetchData();
-    }, [userOfficeId, loggedInUserLevel]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [userOfficeId, loggedInUserLevel, isSystemAdmin]);
+
+    // Fetch existing user data in edit mode
+    useEffect(() => {
+        if (!isEditMode) return;
+        const fetchUserData = async () => {
+            setInitialLoading(true);
+            try {
+                const result = await getManageDepartmentUserData({ page: 1, limit: 10000 });
+                const user = result.data.find((u: any) => String(u.userId) === id);
+                if (user) {
+                    // Find the matching office from officeList
+                    const matchedOffice = officeList.find((o: any) => o.office_code === user.officeName || o.office_name === user.officeName);
+                    if (matchedOffice) {
+                        setFieldValue("office", matchedOffice.office_id.toString());
+                    }
+                    setFieldValue("user_name", user.userName || "");
+                    // Find the matching level from userLevelList
+                    const matchedLevel = userLevelList.find((l: any) => l.level_name === user.userLevel);
+                    if (matchedLevel) {
+                        setFieldValue("user_level", matchedLevel.level_id.toString());
+                    }
+                    setFieldValue("name", user.name || "");
+                    setFieldValue("designation", user.designation || "");
+                    setFieldValue("mobile_no", user.mobileNo || "");
+                    setFieldValue("email", ""); // Email not in list view, will need to be re-entered or left blank
+                }
+            } catch (error) {
+                console.error("Failed to fetch user data for editing", error);
+                toast.error("Failed to load user data");
+            } finally {
+                setInitialLoading(false);
+            }
+        };
+        if (officeList.length > 0 && userLevelList.length > 0) {
+            fetchUserData();
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isEditMode, id, officeList, userLevelList]);
 
     const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors, resetForm, setFieldValue } = useForm({
         office: "",
@@ -64,10 +126,15 @@ const AddDepartmentUser: React.FC = () => {
         user_level: [
             { check: isRequired, message: "Please select a User Level" }
         ],
-        access_key: strongPasswordRules,
-        reaccess_key: [
+        access_key: isEditMode ? [
+            // In edit mode, password is optional but must be strong if provided
+            { check: (val: string) => val === "" || val.length >= 8, message: "Password must be at least 8 characters" },
+        ] : strongPasswordRules,
+        reaccess_key: isEditMode ? [
+            { check: (val: string, allValues: any) => val === allValues.access_key, message: "Passwords do not match" }
+        ] : [
             { check: isRequired, message: "Please retype your password" },
-            { check: (val, allValues) => val === allValues.access_key, message: "Passwords do not match" }
+            { check: (val: string, allValues: any) => val === allValues.access_key, message: "Passwords do not match" }
         ],
         name: [
             { check: isRequired, message: "Name is required" },
@@ -128,14 +195,20 @@ const AddDepartmentUser: React.FC = () => {
                 office_code
             };
 
-            await addDepartmentUser(payload);
-            queryClient.invalidateQueries({ queryKey: ['manageDepartmentUser'] });
-            toast.success("User created successfully!");
+            if (isEditMode) {
+                await updateDepartmentUser(parseInt(id!), payload);
+                queryClient.invalidateQueries({ queryKey: ['manageDepartmentUser'] });
+                toast.success("User updated successfully!");
+            } else {
+                await addDepartmentUser(payload);
+                queryClient.invalidateQueries({ queryKey: ['manageDepartmentUser'] });
+                toast.success("User created successfully!");
+            }
             resetForm();
             navigate("/users/department");
         } catch (err: any) {
             console.error(err);
-            const backendMsg = err?.response?.data?.message || "Failed to create user";
+            const backendMsg = err?.response?.data?.message || `Failed to ${isEditMode ? 'update' : 'create'} user`;
             const backendFieldErrors = err?.response?.data?.fieldErrors;
 
             if (backendFieldErrors) {
@@ -149,12 +222,16 @@ const AddDepartmentUser: React.FC = () => {
         }
     };
 
+    const subtitleText = isEditMode 
+        ? "Update the information for this user." 
+        : (isSystemAdmin ? "Enter the information for the new office user." : "Enter the information for the new department user.");
+
     return (
-        <UserManagementPageLayout title="" isLoading={false}>
+        <UserManagementPageLayout title="" isLoading={initialLoading}>
             <div className="w-full max-w-4xl mx-auto">
                 <FormLayout 
-                    title="User Details"
-                    subtitle="Enter the information for the new department user."
+                    title={isEditMode ? "Edit User Details" : "User Details"}
+                    subtitle={subtitleText}
                     width="w-full"
                 >
                     <form className="space-y-6" onSubmit={handleSubmit}>
@@ -169,6 +246,7 @@ const AddDepartmentUser: React.FC = () => {
                                 onChange={handleOfficeChange}
                                 required
                                 error={fieldErrors.office}
+                                disabled={isSystemAdmin}
                             >
                                 <option value="" disabled>Select an Office</option>
                                 {officeList?.map((office: any) => (
@@ -220,28 +298,28 @@ const AddDepartmentUser: React.FC = () => {
                             />
 
                             <FormInput
-                                label="Password"
+                                label={isEditMode ? "New Password (leave blank to keep current)" : "Password"}
                                 name="access_key"
                                 type="password"
-                                placeholder="Type Your Password"
+                                placeholder={isEditMode ? "Leave blank to keep current password" : "Type Your Password"}
                                 icon={Lock}
                                 tooltip={<PasswordPolicyTooltip />}
                                 value={formData.access_key}
                                 onChange={handleChange}
-                                required
+                                required={!isEditMode}
                                 error={fieldErrors.access_key}
                             />
 
                             <FormInput
-                                label="Retype Password"
+                                label={isEditMode ? "Confirm New Password" : "Retype Password"}
                                 name="reaccess_key"
                                 type="password"
-                                placeholder="Retype Your Password"
+                                placeholder={isEditMode ? "Confirm new password" : "Retype Your Password"}
                                 icon={Lock}
                                 tooltip={<PasswordPolicyTooltip />}
                                 value={formData.reaccess_key}
                                 onChange={handleChange}
-                                required
+                                required={!isEditMode}
                                 error={fieldErrors.reaccess_key}
                             />
 
@@ -283,7 +361,7 @@ const AddDepartmentUser: React.FC = () => {
 
                         <div className="flex gap-4 pt-4 border-t border-slate-200 dark:border-slate-700">
                             <Button
-                                text={loading ? "Inserting..." : "Insert"}
+                                text={loading ? (isEditMode ? "Updating..." : "Inserting...") : (isEditMode ? "Update" : "Insert")}
                                 disabled={loading}
                                 type="submit"
                             />

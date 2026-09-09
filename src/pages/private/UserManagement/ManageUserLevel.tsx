@@ -9,6 +9,7 @@ import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageUserLevelData, getManageUserLevelFilters } from "../../../api/userManagementApi";
 import type { ManageUserLevelData } from "../../../types/userManagement";
 import Button from "../../../components/Button/Button";
+import { Edit2, Trash2 } from "lucide-react";
 
 const ManageUserLevel: React.FC = () => {
   const navigate = useNavigate();
@@ -58,19 +59,18 @@ const ManageUserLevel: React.FC = () => {
       header: "Action",
       accessorKey: "slno",
       className: "w-48 text-center",
-      cell: () => {
+      cell: (item) => {
         return (
           <div className="flex justify-center space-x-2">
-            <Button 
-              className="px-3 py-1 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+            <button 
+              onClick={() => navigate(`/users/levels/edit/${item.levelId}`, { state: item })}
+              className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
             >
-              Edit
-            </Button>
-            <Button 
-              className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
-            >
-              Delete
-            </Button>
+              <Edit2 size={18} />
+            </button>
+            <button className="p-1 text-red-600 hover:text-red-800 transition-colors">
+              <Trash2 size={18} />
+            </button>
           </div>
         );
       },

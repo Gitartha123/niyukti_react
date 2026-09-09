@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { CheckCircle, XCircle } from "lucide-react";
 import Table from "../../../components/Table/Table";
 import TableLoader from "../../../components/Common/TableLoader";
 import type { Column } from "../../../types/Table";
@@ -65,19 +66,21 @@ const ManageOnboard: React.FC = () => {
 
         if (isPending) {
           return (
-            <div className="flex items-center gap-2">
-              <Button 
+            <div className="flex items-center justify-center gap-2">
+              <button 
                 onClick={() => console.log('Approve', item.rslno)}
-                className="px-3 py-1 text-xs font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors shadow-sm"
+                className="p-1 text-green-600 hover:text-green-800 transition-colors"
+                title="Approve"
               >
-                Approve
-              </Button>
-              <Button 
+                <CheckCircle size={18} />
+              </button>
+              <button 
                 onClick={() => console.log('Reject', item.rslno)}
-                className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
+                className="p-1 text-red-600 hover:text-red-800 transition-colors"
+                title="Reject"
               >
-                Reject
-              </Button>
+                <XCircle size={18} />
+              </button>
             </div>
           );
         }

@@ -10,6 +10,14 @@ export const getManageAppInputFieldData = async (params?: PaginationParams): Pro
   });
 };
 
+export const updateManageAppInputField = async (id: string | number, data: Partial<ManageAppInputFieldData>): Promise<any> => {
+  return apiClient({
+    url: `/master-data/all-fields/${id}`,
+    method: 'PUT',
+    data,
+  });
+};
+
 export const getManageAppInputFieldFilters = async (): Promise<{ fieldTypes: string[] }> => {
   return apiClient({
     url: '/master-data/all-fields/filters',
@@ -66,6 +74,14 @@ export const addRejectionGround = async (data: { ground: string, post_code: stri
   });
 };
 
+export const updateRejectionGround = async (id: string | number, data: { ground: string, post_code: string | number, office_id?: string | number }): Promise<any> => {
+  return apiClient({
+    url: `/master-data/rejection/${id}`,
+    method: 'PUT',
+    data,
+  });
+};
+
 export const getManageRejectionGroundData = async (params?: PaginationParams): Promise<PaginatedResponse<ManageRejectionGroundData>> => {
   const response: any = await apiClient({
     url: '/master-data/rejection',
@@ -115,6 +131,14 @@ export const addQualification = async (data: { q_name: string, q_displayname: st
   });
 };
 
+export const updateQualification = async (id: string | number, data: { q_name: string, q_displayname: string }): Promise<any> => {
+  return apiClient({
+    url: `/master-data/qualifications/${id}`,
+    method: 'PUT',
+    data,
+  });
+};
+
 export const addDocument = async (data: { docname: string, doc_display: string }): Promise<any> => {
   return apiClient({
     url: '/master-data/documents',
@@ -123,10 +147,26 @@ export const addDocument = async (data: { docname: string, doc_display: string }
   });
 };
 
+export const updateDocument = async (id: string | number, data: { docname: string, doc_display: string }): Promise<any> => {
+  return apiClient({
+    url: `/master-data/documents/${id}`,
+    method: 'PUT',
+    data,
+  });
+};
+
 export const addReservationCategory = async (data: { category: string; office_id?: number | string }): Promise<any> => {
   return apiClient({
     url: '/master-data/reservation',
     method: 'POST',
+    data,
+  });
+};
+
+export const updateReservationCategory = async (id: string | number, data: { category: string; office_id?: number | string }): Promise<any> => {
+  return apiClient({
+    url: `/master-data/reservation/${id}`,
+    method: 'PUT',
     data,
   });
 };

@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
+import { Edit2, Trash2 } from "lucide-react";
 import type { Column } from "../../../types/Table";
 import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageRejectionGroundData } from "../../../api/managedataApi";
@@ -58,12 +59,12 @@ const ManageRejectionGround: React.FC = () => {
       cell: (item) => {
         return (
           <div className="flex justify-center space-x-2">
-            <Button 
-              onClick={() => console.log('Edit', item.slno)}
-              className="px-3 py-1 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+            <button 
+              onClick={() => navigate(`/master-data/rejection/edit/${item.slno}`, { state: item })}
+              className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
             >
-              Edit
-            </Button>
+              <Edit2 size={18} />
+            </button>
           </div>
         );
       },

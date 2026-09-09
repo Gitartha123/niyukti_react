@@ -1,19 +1,52 @@
 import React, { useState, useMemo } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, keepPreviousData, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import Table from "../../../components/Table/Table";
 import UserManagementPageLayout from "../../../components/DashboardModules/UserManagement/UserManagementPageLayout";
 import type { Column } from "../../../types/Table";
 import { useServerTable } from "../../../hooks/useServerTable";
-import { getManageDepartmentUserData, getManageDepartmentUserFilters } from "../../../api/userManagementApi";
+import { getManageDepartmentUserData, getManageDepartmentUserFilters, toggleUserStatus } from "../../../api/userManagementApi";
 import type { ManageDepartmentUserData } from "../../../types/userManagement";
 import Button from "../../../components/Button/Button";
+import { useSelector } from "react-redux";
+import { type RootState } from "../../../redux/store";
+import { Edit2, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { toast } from "react-toastify";
 
 const ManageDepartmentUser: React.FC = () => {
   const navigate = useNavigate();
+  const loggedInUserLevel = useSelector((state: RootState) => state.auth.user?.user_level);
+  const isSystemAdmin = loggedInUserLevel === 1;
+  const pageTitle = isSystemAdmin ? "Office Users" : "Department Users";
+
   const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const currentUserId = useSelector((state: RootState) => state.auth.user?.user_id);
+
+  const queryClient = useQueryClient();
+
+  const toggleMutation = useMutation({
+    mutationFn: (userId: number) => toggleUserStatus(userId),
+    onSuccess: (response, variables) => {
+      // Update cache directly to avoid refetching immediately
+      queryClient.setQueryData(["manageDepartmentUser", apiParams], (oldData: any) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          data: oldData.data.map((user: any) => 
+            user.userId === variables 
+              ? { ...user, activeStatus: response.active ? "Active" : "Inactive" } 
+              : user
+          )
+        };
+      });
+      toast.success(response.message);
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to toggle status');
+    }
+  });
 
   const { data: queryResult, isLoading, isError } = useQuery({
     queryKey: ["manageDepartmentUser", apiParams],
@@ -100,19 +133,31 @@ const ManageDepartmentUser: React.FC = () => {
       header: "Action",
       accessorKey: "slno",
       className: "w-40 text-center",
-      cell: () => {
+      cell: (row) => {
+        const isCurrentUser = String(row.userId) === String(currentUserId);
+        const isActive = row.activeStatus === "Active";
+
         return (
           <div className="flex justify-center space-x-2">
-            <Button 
-              className="px-3 py-1 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+            {!isCurrentUser && (
+              <button 
+                onClick={() => toggleMutation.mutate(Number(row.userId))}
+                className={`p-1 transition-colors ${isActive ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+                title={isActive ? "Deactivate User" : "Activate User"}
+              >
+                {isActive ? <ToggleRight size={24} /> : <ToggleLeft size={24} />}
+              </button>
+            )}
+            <button 
+              onClick={() => navigate(`/users/department/edit/${row.userId}`)}
+              className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+              title="Edit User"
             >
-              Edit
-            </Button>
-            <Button 
-              className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
-            >
-              Delete
-            </Button>
+              <Edit2 size={18} />
+            </button>
+            <button className="p-1 text-red-600 hover:text-red-800 transition-colors">
+              <Trash2 size={18} />
+            </button>
           </div>
         );
       },
@@ -120,12 +165,12 @@ const ManageDepartmentUser: React.FC = () => {
   ], [filtersData]);
 
   return (
-    <UserManagementPageLayout title="Manage Department User" isLoading={isLoading}>
+    <UserManagementPageLayout title={`Manage ${pageTitle}`} isLoading={isLoading}>
       <Table
         columns={columns}
         data={data}
-        title="Department Users"
-        emptyMessage="No department users found."
+        title={pageTitle}
+        emptyMessage={`No ${pageTitle.toLowerCase()} found.`}
         {...tableProps}
         onFilterClick={() => setIsFilterOpen(true)}
         isFilterLoading={isFilterLoading}

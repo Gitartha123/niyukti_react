@@ -96,7 +96,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
                       : <Menu className="h-4 w-4 opacity-70" />;
                       
                     return {
-                      title: item.item_name,
+                      title: (item.item_name === "Department Users" && user?.user_level === 1) ? "Office Users" : item.item_name,
                       href: item.route_path,
                       isActive: pathname === item.route_path,
                       icon: mappedIcon

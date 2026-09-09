@@ -161,3 +161,26 @@ export const getUserLevels = async (officeId?: number, userLevel?: number): Prom
         }
     });
 };
+
+export const toggleUserStatus = async (userId: number): Promise<{ message: string, active: boolean }> => {
+    return apiClient({
+        url: `/users/department/${userId}/toggle-status`,
+        method: 'PATCH',
+    });
+};
+
+export const updateUserLevel = async (id: number, data: { level_name: string }): Promise<any> => {
+  return apiClient({
+    url: `/users/levels/${id}`,
+    method: 'PUT',
+    data,
+  });
+};
+
+export const updateDepartmentUser = async (id: number, data: any): Promise<any> => {
+  return apiClient({
+    url: `/users/department/${id}`,
+    method: 'PUT',
+    data,
+  });
+};

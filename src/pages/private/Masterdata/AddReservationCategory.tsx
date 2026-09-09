@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
@@ -9,10 +9,13 @@ import MasterdataPageLayout from "../../../components/DashboardModules/Masterdat
 import { isRequired } from "../../../utils/validation";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { addReservationCategory } from "../../../api/managedataApi";
+import { addReservationCategory, updateReservationCategory } from "../../../api/managedataApi";
 
 const AddReservationCategory: React.FC = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { id } = useParams();
+    const isEditMode = !!id;
     const [loading, setLoading] = useState(false);
     const office_id = useSelector((state: any) => state.auth.user?.office_id);
 
@@ -23,6 +26,13 @@ const AddReservationCategory: React.FC = () => {
             { check: isRequired, message: "Category is required" }
         ]
     });
+
+    useEffect(() => {
+        if (isEditMode && location.state) {
+            const item = location.state as any;
+            handleChange({ target: { name: 'category', value: item.category } } as any);
+        }
+    }, [isEditMode, location.state]);
 
     const handleReset = () => {
         resetForm();
@@ -38,17 +48,24 @@ const AddReservationCategory: React.FC = () => {
         setLoading(true);
 
         try {
-            // Actual API Call
-            await addReservationCategory({
-                category: formData.category,
-                office_id: office_id
-            });
-            toast.success("Reservation Category inserted successfully!");
+            if (isEditMode && id) {
+                await updateReservationCategory(id, {
+                    category: formData.category,
+                    office_id: office_id
+                });
+                toast.success("Reservation Category updated successfully!");
+            } else {
+                await addReservationCategory({
+                    category: formData.category,
+                    office_id: office_id
+                });
+                toast.success("Reservation Category inserted successfully!");
+            }
             resetForm();
             navigate("/master-data/reservation");
         } catch (err: any) {
             console.error(err);
-            const backendMsg = err?.response?.data?.message || "Failed to insert category";
+            const backendMsg = err?.response?.data?.message || `Failed to ${isEditMode ? 'update' : 'insert'} category`;
             const backendFieldErrors = err?.response?.data?.fieldErrors;
 
             if (backendFieldErrors) {
@@ -66,8 +83,8 @@ const AddReservationCategory: React.FC = () => {
         <MasterdataPageLayout isLoading={false}>
             <div className="w-full max-w-4xl mx-auto">
                 <FormLayout
-                    title="Reservation Category Details"
-                    subtitle="Enter the information for the new reservation category."
+                    title={isEditMode ? "Edit Reservation Category" : "Reservation Category Details"}
+                    subtitle={isEditMode ? "Update the information for the reservation category." : "Enter the information for the new reservation category."}
                     width="w-full"
                 >
                     <form className="space-y-6" onSubmit={handleSubmit}>
@@ -87,7 +104,7 @@ const AddReservationCategory: React.FC = () => {
 
                         <div className="flex gap-4 pt-4 border-t border-slate-200 dark:border-slate-700">
                             <Button
-                                text={loading ? "Inserting..." : "Insert"}
+                                text={loading ? (isEditMode ? "Updating..." : "Inserting...") : (isEditMode ? "Update" : "Insert")}
                                 disabled={loading}
                                 type="submit"
                             />
