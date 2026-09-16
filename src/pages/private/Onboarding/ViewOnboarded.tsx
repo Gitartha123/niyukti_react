@@ -5,15 +5,31 @@ import Table from "../../../components/Table/Table";
 import TableLoader from "../../../components/Common/TableLoader";
 import type { Column } from "../../../types/Table";
 import { useServerTable } from "../../../hooks/useServerTable";
-import { getViewOnboardedData, getViewOnboardedFilters } from "../../../api/onboardingApi";
+import { getViewOnboardedData, getViewOnboardedFilters, resetOnboardedPassword } from "../../../api/onboardingApi";
 import type { ViewOnboardedData } from "../../../types/onboarding";
 import { RefreshCw, Plus } from "lucide-react";
 import Button from "../../../components/Button/Button";
+import { useSelector } from "react-redux";
+import { toast } from "react-toastify";
 
 const ViewOnboarded: React.FC = () => {
   const navigate = useNavigate();
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'office_id', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [resettingOfficeId, setResettingOfficeId] = useState<number | null>(null);
+  const loggedInUserLevel = useSelector((state: any) => state.auth.user?.user_level);
+
+  const handleResetPassword = async (officeId: number) => {
+    setResettingOfficeId(officeId);
+    try {
+      const response = await resetOnboardedPassword(officeId);
+      toast.success(response.message || "Password reset successfully");
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to reset password");
+    } finally {
+      setResettingOfficeId(null);
+    }
+  };
 
   const { data: queryResult, isLoading, isError } = useQuery({
     queryKey: ['office-list', apiParams],
@@ -60,17 +76,31 @@ const ViewOnboarded: React.FC = () => {
     { header: "Admin", accessorKey: "office_admin", sortable: true },
     {
       header: "Action",
-      cell: () => (
-        <Button 
-          onClick={() => console.log('Reset Password Clicked')}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500/50 transition-colors shadow-sm"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Reset Password
-        </Button>
+      cell: (item) => (
+        loggedInUserLevel === 0 ? (
+          <Button 
+            type="button"
+            disabled={resettingOfficeId === item.office_id}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleResetPassword(item.office_id);
+            }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white rounded-lg transition-colors shadow-sm ${
+              resettingOfficeId === item.office_id 
+                ? 'bg-indigo-400 cursor-not-allowed' 
+                : 'bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500/50'
+            }`}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${resettingOfficeId === item.office_id ? 'animate-spin' : ''}`} />
+            {resettingOfficeId === item.office_id ? 'Resetting...' : 'Reset Password'}
+          </Button>
+        ) : (
+          <span className="text-gray-400 text-xs italic">N/A</span>
+        )
       ),
     },
-  ], [filtersData]);
+  ], [filtersData, loggedInUserLevel, resettingOfficeId]);
 
   return (
     <div className="space-y-6">

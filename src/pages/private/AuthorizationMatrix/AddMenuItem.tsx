@@ -8,7 +8,7 @@ import Button from "../../../components/Button/Button";
 import { useDispatch } from "react-redux";
 import { fetchUserMenu } from "../../../redux/slices/menuSlice";
 import { type AppDispatch } from "../../../redux/store";
-import { List, GripHorizontal, Activity, ArrowLeft, Link as LinkIcon } from "lucide-react";
+import { List, GripHorizontal, Activity, Link as LinkIcon } from "lucide-react";
 import AuthorizationMatrixPageLayout from "../../../components/DashboardModules/AuthorizationMatrix/AuthorizationMatrixPageLayout";
 import { isRequired, isAlphaNumericChars, isMaxLength, isNumeric, isAlphabetic } from "../../../utils/validation";
 import { useForm } from "../../../hooks/useForm";

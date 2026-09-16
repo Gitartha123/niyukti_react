@@ -131,7 +131,8 @@ export function FilterCardTable<T>({
                     </select>
                     {localFilters?.[col.accessorKey as string]?.preset === 'date_range' && (
                       <div className="flex gap-2 items-center">
-                        <input 
+                        <input
+                          name={`start-${String(col.accessorKey)}`}
                           type="date"
                           value={localFilters?.[col.accessorKey as string]?.start || ''}
                           onChange={(e) => {
@@ -139,10 +140,11 @@ export function FilterCardTable<T>({
                             newLocal[col.accessorKey as string] = { ...newLocal[col.accessorKey as string], start: e.target.value };
                             setLocalFilters(newLocal);
                           }}
-                          className="w-full px-2 py-1 h-8 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded text-xs text-gray-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          className="w-full px-2 h-8 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded text-xs text-gray-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:[color-scheme:dark]"
                         />
                         <span className="text-gray-500 text-xs">-</span>
-                        <input 
+                        <input
+                          name={`end-${String(col.accessorKey)}`}
                           type="date"
                           value={localFilters?.[col.accessorKey as string]?.end || ''}
                           onChange={(e) => {
@@ -150,7 +152,7 @@ export function FilterCardTable<T>({
                             newLocal[col.accessorKey as string] = { ...newLocal[col.accessorKey as string], end: e.target.value };
                             setLocalFilters(newLocal);
                           }}
-                          className="w-full px-2 py-1 h-8 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded text-xs text-gray-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          className="w-full px-2 h-8 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded text-xs text-gray-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:[color-scheme:dark]"
                         />
                       </div>
                     )}

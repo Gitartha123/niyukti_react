@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
 import Button from "../../../components/Button/Button";
@@ -14,6 +15,7 @@ import { addReservationCategory, updateReservationCategory } from "../../../api/
 const AddReservationCategory: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const queryClient = useQueryClient();
     const { id } = useParams();
     const isEditMode = !!id;
     const [loading, setLoading] = useState(false);
@@ -48,19 +50,24 @@ const AddReservationCategory: React.FC = () => {
         setLoading(true);
 
         try {
+            const effectiveOfficeId = location.state?.office_id !== undefined && location.state?.office_id !== null
+                ? location.state.office_id 
+                : (Number(office_id) >= 0 ? office_id : 0);
+
             if (isEditMode && id) {
                 await updateReservationCategory(id, {
                     category: formData.category,
-                    office_id: office_id
+                    office_id: effectiveOfficeId
                 });
                 toast.success("Reservation Category updated successfully!");
             } else {
                 await addReservationCategory({
                     category: formData.category,
-                    office_id: office_id
+                    office_id: effectiveOfficeId
                 });
                 toast.success("Reservation Category inserted successfully!");
             }
+            queryClient.invalidateQueries({ queryKey: ['manage-reservation'] });
             resetForm();
             navigate("/master-data/reservation");
         } catch (err: any) {

@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 
 const ManageQualification: React.FC = () => {
   const navigate = useNavigate();
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'q_id', 'desc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
     queryKey: ['manage-qualification', apiParams],

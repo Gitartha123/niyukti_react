@@ -83,6 +83,21 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
                 );
               }
 
+              // My Recruitments is a single direct link without child dropdown
+              const isMyRecruitments = menu.menu_name === 'My Recruitments';
+              if (isMyRecruitments) {
+                const recRoute = menu.items[0]?.route_path || "/recruitments";
+                return (
+                  <SidebarItem
+                    key={menu.id}
+                    href={recRoute}
+                    icon={menu.icon_name && iconMap[menu.icon_name] ? iconMap[menu.icon_name] : <Menu className="h-5 w-5" />}
+                    title={menu.menu_name}
+                    isActive={pathname.startsWith("/recruitments")}
+                  />
+                );
+              }
+
               // Normal grouped menus
               return (
                 <SidebarItem

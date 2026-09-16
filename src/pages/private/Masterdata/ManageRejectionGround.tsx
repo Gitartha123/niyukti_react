@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import Table from "../../../components/Table/Table";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
-import { Edit2, Trash2 } from "lucide-react";
+import { Edit2 } from "lucide-react";
 import type { Column } from "../../../types/Table";
 import { useServerTable } from "../../../hooks/useServerTable";
 import { getManageRejectionGroundData } from "../../../api/managedataApi";
@@ -14,7 +14,7 @@ import { useNavigate } from "react-router-dom";
 
 const ManageRejectionGround: React.FC = () => {
   const navigate = useNavigate();
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'desc');
   const office_id = useSelector((state: any) => state.auth.user?.office_id);
 
   const extendedApiParams = { ...apiParams, office_id };

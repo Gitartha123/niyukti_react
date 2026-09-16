@@ -20,7 +20,7 @@ const ManageDepartmentUser: React.FC = () => {
   const isSystemAdmin = loggedInUserLevel === 1;
   const pageTitle = isSystemAdmin ? "Office Users" : "Department Users";
 
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'userId', 'desc');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const currentUserId = useSelector((state: RootState) => state.auth.user?.user_id);
 

@@ -1,205 +1,265 @@
-import React, { useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "react-toastify";
+import { useQueryClient } from "@tanstack/react-query";
+import FormLayout from "../../../components/Common/formLayout";
+import FormInput from "../../../components/Forms/ForminputText";
+import FormSelect from "../../../components/Forms/ForminputSelect";
+import Button from "../../../components/Button/Button";
+import { Type, Hash, List } from "lucide-react";
 import MasterdataPageLayout from "../../../components/DashboardModules/Masterdata/MasterdataPageLayout";
-import { updateManageAppInputField } from "../../../api/managedataApi";
+import { isRequired, isNumeric, isMaxLength } from "../../../utils/validation";
+import { useForm } from "../../../hooks/useForm";
+import { toast } from "react-toastify";
+import { updateManageAppInputField, getManageAppInputFieldById } from "../../../api/managedataApi";
 
-const schema = z.object({
-  fieldlabel: z.string().trim().min(1, "Field Label is required").max(100, "Field Label cannot exceed 100 characters"),
-  fieldlength: z.coerce.number().min(1, "Field Length must be greater than 0"),
-  input_type: z.string().min(1, "Input Type is required").max(30, "Input Type cannot exceed 30 characters"),
-  is_date: z.boolean(),
-});
+const VALID_INPUT_TYPES = [
+    "text",
+    "number",
+    "email",
+    "date",
+    "select",
+    "radio",
+    "checkbox",
+    "textarea",
+    "file"
+];
 
-type FormData = z.infer<typeof schema>;
+const normalizeInputType = (type?: string | null): string => {
+    if (!type) return "";
+    const lower = type.toLowerCase().trim();
+    if (lower === "textbox" || lower === "text") return "text";
+    if (lower === "dropdown" || lower === "select") return "select";
+    if (VALID_INPUT_TYPES.includes(lower)) return lower;
+    return "";
+};
 
 const EditAppInputField: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const queryClient = useQueryClient();
-  
-  // Try to get data from location state (passed from ManageAppInputField)
-  const itemState = location.state as any;
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const queryClient = useQueryClient();
+    const [loading, setLoading] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(false);
+    const [fieldName, setFieldName] = useState<string>("");
 
-  const {
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<FormData>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      fieldlabel: "",
-      fieldlength: 10,
-      input_type: "text",
-      is_date: false,
-    },
-  });
+    // Try to get data from location state (passed from ManageAppInputField)
+    const itemState = location.state as any;
 
-  // Pre-fill form
-  useEffect(() => {
-    if (itemState) {
-      reset({
-        fieldlabel: itemState.fieldlabel || "",
-        fieldlength: itemState.fieldlength || 10,
-        input_type: itemState.input_type || "text",
-        is_date: itemState.is_date === 1 || itemState.is_date === true,
-      });
-    }
-  }, [itemState, reset]);
+    const { 
+        values: formData, 
+        errors: fieldErrors, 
+        handleChange, 
+        validateAll, 
+        setFieldValue, 
+        setBackendErrors, 
+        resetForm 
+    } = useForm({
+        fieldlabel: "",
+        fieldlength: "10",
+        input_type: "",
+        is_date: "0"
+    }, {
+        fieldlabel: [
+            { check: isRequired, message: "Field Label is required" },
+            { check: (val) => isMaxLength(val, 100), message: "Field Label cannot exceed 100 characters" }
+        ],
+        fieldlength: [
+            { check: isRequired, message: "Field Length is required" },
+            { check: isNumeric, message: "Field Length must be a number" },
+            { check: (val) => parseInt(val, 10) > 0, message: "Field Length must be greater than 0" }
+        ],
+        input_type: [
+            { check: isRequired, message: "Input Type is required" },
+            { check: (val) => isMaxLength(val, 30), message: "Input Type cannot exceed 30 characters" }
+        ]
+    });
 
-  const mutation = useMutation({
-    mutationFn: (data: FormData) => updateManageAppInputField(id!, data),
-    onSuccess: () => {
-      toast.success("Application Input Field updated successfully");
-      queryClient.invalidateQueries({ queryKey: ['manage-app-input'] });
-      navigate("/master-data/edit-input");
-    },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || "Failed to update field");
-    },
-  });
+    // Populate data from location state or fetch from backend API
+    useEffect(() => {
+        if (itemState) {
+            setFieldName(itemState.fieldname || "");
+            setFieldValue("fieldlabel", itemState.fieldlabel || "", false);
+            setFieldValue("fieldlength", itemState.fieldlength?.toString() || "10", false);
+            setFieldValue("input_type", normalizeInputType(itemState.input_type), false);
+            setFieldValue("is_date", (itemState.is_date === 1 || itemState.is_date === true || itemState.is_date === "1") ? "1" : "0", false);
+        } else if (id) {
+            setInitialLoading(true);
+            getManageAppInputFieldById(id)
+                .then((field: any) => {
+                    if (field) {
+                        setFieldName(field.fieldname || "");
+                        setFieldValue("fieldlabel", field.fieldlabel || "", false);
+                        setFieldValue("fieldlength", field.fieldlength?.toString() || "10", false);
+                        setFieldValue("input_type", normalizeInputType(field.input_type), false);
+                        setFieldValue("is_date", (field.is_date === 1 || field.is_date === true || field.is_date === "1") ? "1" : "0", false);
+                    }
+                })
+                .catch((err) => {
+                    console.error("Failed to load field details:", err);
+                    toast.error("Failed to load application input field details");
+                })
+                .finally(() => {
+                    setInitialLoading(false);
+                });
+        }
+    }, [id]);
 
-  const onSubmit = (data: FormData) => {
-    mutation.mutate(data);
-  };
+    const handleReset = () => {
+        if (itemState) {
+            setFieldValue("fieldlabel", itemState.fieldlabel || "", false);
+            setFieldValue("fieldlength", itemState.fieldlength?.toString() || "10", false);
+            setFieldValue("input_type", normalizeInputType(itemState.input_type), false);
+            setFieldValue("is_date", (itemState.is_date === 1 || itemState.is_date === true || itemState.is_date === "1") ? "1" : "0", false);
+        } else {
+            resetForm();
+        }
+    };
 
-  return (
-    <MasterdataPageLayout title="Edit Application Input Field">
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {/* Field Name (Read-only reference) */}
-            {itemState?.fieldname && (
-              <div className="col-span-1 md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Field Name (Code)
-                </label>
-                <div className="w-full px-4 py-2 border rounded-lg bg-gray-100 dark:bg-slate-700 dark:border-slate-600 text-gray-600 dark:text-gray-400">
-                  {itemState.fieldname}
-                </div>
-              </div>
-            )}
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
 
-            <div className="space-y-1">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Field Label <span className="text-red-500">*</span>
-              </label>
-              <Controller
-                name="fieldlabel"
-                control={control}
-                render={({ field }) => (
-                  <input
-                    {...field}
-                    type="text"
-                    placeholder="Enter field label"
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-slate-700 dark:border-slate-600 text-gray-900 dark:text-white"
-                  />
-                )}
-              />
-              {errors.fieldlabel && (
-                <p className="text-red-500 text-sm mt-1">{errors.fieldlabel.message}</p>
-              )}
+        if (!validateAll()) {
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const payload = {
+                fieldlabel: formData.fieldlabel.trim(),
+                fieldlength: parseInt(formData.fieldlength, 10),
+                input_type: formData.input_type,
+                is_date: formData.is_date === "1",
+            };
+
+            await updateManageAppInputField(id!, payload);
+            queryClient.invalidateQueries({ queryKey: ['manage-app-input'] });
+            toast.success("Application Input Field updated successfully!");
+            navigate("/master-data/edit-input");
+        } catch (err: any) {
+            console.error("Update field error:", err);
+            const backendMsg = err?.response?.data?.message || "Failed to update field";
+            const backendFieldErrors = err?.response?.data?.fieldErrors;
+
+            if (backendFieldErrors) {
+                setBackendErrors(backendFieldErrors);
+                toast.error(backendMsg === "Validation failed" ? "Please fix the errors below" : backendMsg);
+            } else {
+                toast.error(backendMsg);
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <MasterdataPageLayout isLoading={initialLoading}>
+            <div className="w-full max-w-4xl mx-auto">
+                <FormLayout
+                    title="Edit Application Input Field"
+                    subtitle="Update the information for this application input field."
+                    width="w-full"
+                >
+                    <form noValidate className="space-y-6" onSubmit={handleSubmit}>
+                        <p className="text-sm text-red-500 italic">* fields are mandatory</p>
+
+                        {/* Field Name (Read-only reference) */}
+                        {fieldName && (
+                            <div className="col-span-1 md:col-span-2">
+                                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                    Field Name (Code)
+                                </label>
+                                <div className="w-full px-4 py-2 border rounded-lg bg-gray-100 dark:bg-slate-700 dark:border-slate-600 text-gray-700 dark:text-gray-300 font-mono text-sm">
+                                    {fieldName}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormInput
+                                label="Field Label"
+                                name="fieldlabel"
+                                placeholder="Enter Field Label"
+                                icon={Type}
+                                value={formData.fieldlabel}
+                                onChange={handleChange}
+                                required
+                                error={fieldErrors.fieldlabel}
+                            />
+
+                            <FormInput
+                                label="Field Length"
+                                name="fieldlength"
+                                type="number"
+                                placeholder="Enter Field Length"
+                                icon={Hash}
+                                value={formData.fieldlength}
+                                onChange={handleChange}
+                                required
+                                error={fieldErrors.fieldlength}
+                                min="1"
+                            />
+
+                            <FormSelect
+                                label="Input Type"
+                                name="input_type"
+                                icon={List}
+                                value={formData.input_type}
+                                onChange={handleChange}
+                                required
+                                error={fieldErrors.input_type}
+                            >
+                                <option value="">Select Input Type</option>
+                                <option value="text">Text</option>
+                                <option value="number">Number</option>
+                                <option value="email">Email</option>
+                                <option value="date">Date</option>
+                                <option value="select">Select (Dropdown)</option>
+                                <option value="radio">Radio</option>
+                                <option value="checkbox">Checkbox</option>
+                                <option value="textarea">Textarea</option>
+                                <option value="file">File</option>
+                            </FormSelect>
+
+                            <div className="flex items-center h-full pt-6">
+                                <label className="flex items-center space-x-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={formData.is_date === "1"}
+                                        onChange={(e) => setFieldValue("is_date", e.target.checked ? "1" : "0")}
+                                        className="w-5 h-5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700"
+                                    />
+                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Is Date Field?
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+                            <Button
+                                text={loading ? "Saving..." : "Save Changes"}
+                                disabled={loading}
+                                type="submit"
+                            />
+                            <Button
+                                text="Reset"
+                                type="button"
+                                onClick={handleReset}
+                                className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:text-white dark:hover:bg-red-700 border-none"
+                            />
+                            <Button
+                                text="Back to List"
+                                type="button"
+                                onClick={() => navigate("/master-data/edit-input")}
+                                className="ml-auto bg-gray-500 text-white hover:bg-gray-600 dark:bg-gray-500 dark:text-white dark:hover:bg-gray-600 border-none"
+                            />
+                        </div>
+                    </form>
+                </FormLayout>
             </div>
-
-            <div className="space-y-1">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Field Length <span className="text-red-500">*</span>
-              </label>
-              <Controller
-                name="fieldlength"
-                control={control}
-                render={({ field }) => (
-                  <input
-                    {...field}
-                    type="number"
-                    placeholder="Enter field length"
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-slate-700 dark:border-slate-600 text-gray-900 dark:text-white"
-                  />
-                )}
-              />
-              {errors.fieldlength && (
-                <p className="text-red-500 text-sm mt-1">{errors.fieldlength.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Input Type <span className="text-red-500">*</span>
-              </label>
-              <Controller
-                name="input_type"
-                control={control}
-                render={({ field }) => (
-                  <select
-                    {...field}
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-slate-700 dark:border-slate-600 text-gray-900 dark:text-white"
-                  >
-                    <option value="text">Text</option>
-                    <option value="number">Number</option>
-                    <option value="email">Email</option>
-                    <option value="date">Date</option>
-                    <option value="select">Select (Dropdown)</option>
-                    <option value="radio">Radio</option>
-                    <option value="checkbox">Checkbox</option>
-                    <option value="textarea">Textarea</option>
-                    <option value="file">File</option>
-                  </select>
-                )}
-              />
-              {errors.input_type && (
-                <p className="text-red-500 text-sm mt-1">{errors.input_type.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1 flex items-center h-full pt-6">
-              <Controller
-                name="is_date"
-                control={control}
-                render={({ field: { value, onChange, ...field } }) => (
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={value}
-                      onChange={(e) => onChange(e.target.checked)}
-                      {...field}
-                      className="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700"
-                    />
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                      Is Date Field?
-                    </span>
-                  </label>
-                )}
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end space-x-4 pt-6 border-t dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => navigate("/master-data/edit-input")}
-              className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:border-slate-600 dark:text-gray-300 dark:hover:bg-slate-700 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || mutation.isPending}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isSubmitting || mutation.isPending ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </MasterdataPageLayout>
-  );
+        </MasterdataPageLayout>
+    );
 };
 
 export default EditAppInputField;

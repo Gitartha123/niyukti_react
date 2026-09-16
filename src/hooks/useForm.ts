@@ -1,4 +1,4 @@
-import { useState, useCallback, type ChangeEvent } from 'react';
+import { useState, useCallback, useRef, useEffect, type ChangeEvent } from 'react';
 import { validateField } from '../utils/validation';
 
 export type ValidationRule = {
@@ -16,6 +16,13 @@ export function useForm<T extends Record<string, any>>(
 ) {
     const [values, setValues] = useState<T>(initialValues);
     const [errors, setErrors] = useState<Partial<Record<keyof T, string>>>({});
+    
+    const schemaRef = useRef(validationSchema);
+    useEffect(() => {
+        schemaRef.current = validationSchema;
+    });
+
+    const initialValuesRef = useRef(initialValues);
 
     const setFieldValue = useCallback((name: keyof T, value: any, validate = true) => {
         setValues((prev) => {
@@ -25,23 +32,23 @@ export function useForm<T extends Record<string, any>>(
             };
 
             if (validate) {
-            const rules = validationSchema[name];
-            if (rules) {
-                const error = validateField(value, rules, newValues);
-                setErrors((prevErrors) => ({
-                    ...prevErrors,
-                    [name]: error || ""
-                }));
-            } else {
-                setErrors((prevErrors) => ({
-                    ...prevErrors,
-                    [name]: ""
-                }));
+                const rules = schemaRef.current[name];
+                if (rules) {
+                    const error = validateField(value, rules, newValues);
+                    setErrors((prevErrors) => ({
+                        ...prevErrors,
+                        [name]: error || ""
+                    }));
+                } else {
+                    setErrors((prevErrors) => ({
+                        ...prevErrors,
+                        [name]: ""
+                    }));
+                }
             }
-            } // ADDED MISSING BRACE
             return newValues;
         });
-    }, [validationSchema]);
+    }, []);
 
     const handleChange = useCallback((
         e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -53,9 +60,10 @@ export function useForm<T extends Record<string, any>>(
     const validateAll = useCallback(() => {
         const newErrors: Partial<Record<keyof T, string>> = {};
         let isValid = true;
+        const schema = schemaRef.current;
 
-        for (const key in validationSchema) {
-            const rules = validationSchema[key as keyof T];
+        for (const key in schema) {
+            const rules = schema[key as keyof T];
             if (rules) {
                 const error = validateField(values[key as keyof T], rules, values);
                 if (error) {
@@ -67,16 +75,16 @@ export function useForm<T extends Record<string, any>>(
 
         setErrors(newErrors);
         return isValid;
-    }, [values, validationSchema]);
+    }, [values]);
 
     const setBackendErrors = useCallback((backendErrors: Record<string, string>) => {
         setErrors((prev) => ({ ...prev, ...backendErrors }));
     }, []);
 
     const resetForm = useCallback(() => {
-        setValues(initialValues);
+        setValues(initialValuesRef.current);
         setErrors({});
-    }, [initialValues]);
+    }, []);
 
     return {
         values,

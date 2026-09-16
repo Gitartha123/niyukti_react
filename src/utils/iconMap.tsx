@@ -7,7 +7,7 @@ export const availableIcons = Object.keys(LucideIcons).filter(
 );
 
 export const iconMap: Record<string, React.ReactNode> = new Proxy({}, {
-  get: (target, name: string) => {
+  get: (_target, name: string) => {
     // Prevent React/JS internals from matching unexpected property checks
     if (typeof name !== "string" || name === "then" || name === "__esModule") {
       return undefined;

@@ -41,3 +41,11 @@ export const addOffice = async (data: any): Promise<any> => {
     data,
   });
 };
+
+export const resetOnboardedPassword = async (officeId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: '/onboarding/office/reset-password',
+    method: 'POST',
+    data: { officeId },
+  });
+};

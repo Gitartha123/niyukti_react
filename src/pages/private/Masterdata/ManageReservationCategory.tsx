@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 
 const ManageReservationCategory: React.FC = () => {
   const navigate = useNavigate();
-  const { tableProps, apiParams, setPage } = useServerTable(10, 'id', 'desc');
+  const { tableProps, apiParams, setPage } = useServerTable(10, 'slno', 'desc');
 
   const { data: queryResult, isLoading, isError } = useQuery({
     queryKey: ['manage-reservation', apiParams],

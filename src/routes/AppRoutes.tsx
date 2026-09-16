@@ -12,6 +12,9 @@ import DashboardLayout from "../layouts/private/DashboardLayout";
 const ManageOnboard = lazy(() => import("../pages/private/Onboarding/ManageOnboard"));
 const ViewOnboarded = lazy(() => import("../pages/private/Onboarding/ViewOnboarded"));
 const AddOffice = lazy(() => import("../pages/private/Onboarding/AddOffice"));
+const ManageRecruitments = lazy(() => import("../pages/private/Recruitment/ManageRecruitments"));
+const NewRecruitment = lazy(() => import("../pages/private/Recruitment/NewRecruitment"));
+const CreateRecruitmentWizard = lazy(() => import("../pages/private/Recruitment/CreateRecruitmentWizard"));
 const ManageAppInputField = lazy(() => import("../pages/private/Masterdata/ManageAppInputField"));
 const EditAppInputField = lazy(() => import("../pages/private/Masterdata/EditAppInputField"));
 const ManageQualification = lazy(() => import("../pages/private/Masterdata/ManageQualification"));
@@ -71,6 +74,9 @@ const AppRoutes: React.FC = () => {
                                         <Route path="/onboarding/approve" element={<ManageOnboard />} />
                                         <Route path="/onboarding/view" element={<ViewOnboarded />} />
                                         <Route path="/onboarding/add" element={<AddOffice />} />
+                                        <Route path="/recruitments" element={<ManageRecruitments />} />
+                                        <Route path="/recruitments/new" element={<NewRecruitment />} />
+                                        <Route path="/recruitments/create" element={<CreateRecruitmentWizard />} />
                                         <Route path="/master-data/edit-input" element={<ManageAppInputField />} />
                                         <Route path="/master-data/edit-input/edit/:id" element={<EditAppInputField />} />
                                         <Route path="/master-data/qualifications" element={<ManageQualification />} />

@@ -1,6 +1,6 @@
 import { apiClient } from "./apiClient";
 import type { PaginationParams, PaginatedResponse } from "../types/pagination";
-import type { ManageAppInputFieldData, ManageQualificationData, ManageDocumentData, ManageReservationCategoryData, ManageRejectionGroundData } from "../types/managedata";
+import type { ManageAppInputFieldData, UpdateAppInputFieldPayload, ManageQualificationData, ManageDocumentData, ManageReservationCategoryData, ManageRejectionGroundData } from "../types/managedata";
 
 export const getManageAppInputFieldData = async (params?: PaginationParams): Promise<PaginatedResponse<ManageAppInputFieldData>> => {
   return apiClient({
@@ -10,7 +10,17 @@ export const getManageAppInputFieldData = async (params?: PaginationParams): Pro
   });
 };
 
-export const updateManageAppInputField = async (id: string | number, data: Partial<ManageAppInputFieldData>): Promise<any> => {
+export const getManageAppInputFieldById = async (id: string | number): Promise<ManageAppInputFieldData> => {
+  return apiClient({
+    url: `/master-data/all-fields/${id}`,
+    method: 'GET',
+  });
+};
+
+export const updateManageAppInputField = async (
+  id: string | number, 
+  data: UpdateAppInputFieldPayload | Partial<ManageAppInputFieldData>
+): Promise<any> => {
   return apiClient({
     url: `/master-data/all-fields/${id}`,
     method: 'PUT',

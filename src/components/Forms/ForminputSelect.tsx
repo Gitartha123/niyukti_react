@@ -102,8 +102,8 @@ const FormSelect: React.FC<FormSelectProps> = ({
                         }
                     }}
                 >
-                    <span className={!selectedOption ? "text-slate-400" : "truncate"}>
-                        {selectedOption ? selectedOption.label : "Select an option..."}
+                    <span className={!selectedOption || !selectedOption.value ? "text-slate-400" : "truncate"}>
+                        {selectedOption && selectedOption.label ? selectedOption.label : "Select an option..."}
                     </span>
                     <ChevronDown size={18} className="text-slate-400 shrink-0" />
                 </div>
@@ -156,15 +156,15 @@ const FormSelect: React.FC<FormSelectProps> = ({
                 </div>
             )}
             
-            {/* Hidden native input for form submission & required validation */}
+            {/* Hidden native input for form submission */}
             <input 
                 type="text" 
                 name={name} 
                 value={value || ''} 
                 onChange={() => {}} 
-                required={required} 
-                className="opacity-0 w-0 h-0 absolute -z-10"
+                className="opacity-0 w-0 h-0 absolute -z-10 pointer-events-none"
                 tabIndex={-1}
+                aria-hidden="true"
             />
         </div>
     );

@@ -115,7 +115,8 @@ export const getManageDepartmentUserData = async (params: PaginationParams = { p
       officeName: item.office_code || item.office_id || 'N/A',
       mobileNo: item.mobile || 'N/A',
       activeStatus: item.active ? "Active" : "Inactive",
-      userLevel: item.levelDetails?.level_name || 'Unknown'
+      userLevel: item.levelDetails?.level_name || 'Unknown',
+      email: item.email || ''
   }));
 
   return { data, meta: result.meta };
@@ -184,3 +185,11 @@ export const updateDepartmentUser = async (id: number, data: any): Promise<any> 
     data,
   });
 };
+
+export const getDepartmentUserById = async (id: number | string): Promise<any> => {
+  return apiClient({
+    url: `/users/department/${id}`,
+    method: 'GET',
+  });
+};
+

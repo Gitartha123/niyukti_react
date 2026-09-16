@@ -13,7 +13,7 @@ export interface ServerTableParams {
 export function useServerTable(
   initialLimit = 10,
   initialSortBy?: string,
-  initialSortOrder: 'asc' | 'desc' = 'asc'
+  initialSortOrder: 'asc' | 'desc' = 'desc'
 ) {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(initialLimit);

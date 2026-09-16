@@ -23,4 +23,5 @@ export interface ManageDepartmentUserData {
   mobileNo: string;
   activeStatus: string;
   userLevel: string;
+  email?: string;
 }

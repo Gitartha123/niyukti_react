@@ -13,7 +13,7 @@ import { strongPasswordRules } from "../../../utils/passwordPolicy";
 import PasswordPolicyTooltip from "../../../components/Common/PasswordPolicyTooltip";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { addDepartmentUser, updateDepartmentUser, getOffices, getUserLevels, generateUserName, getManageDepartmentUserData } from "../../../api/userManagementApi";
+import { addDepartmentUser, updateDepartmentUser, getOffices, getUserLevels, generateUserName, getDepartmentUserById } from "../../../api/userManagementApi";
 
 const AddDepartmentUser: React.FC = () => {
     const navigate = useNavigate();
@@ -28,6 +28,9 @@ const AddDepartmentUser: React.FC = () => {
 
     const [officeList, setOfficeList] = useState<any[]>([]);
     const [userLevelList, setUserLevelList] = useState<any[]>([]);
+    const [currentUserOffice, setCurrentUserOffice] = useState<any>(null);
+    const [currentUserLevel, setCurrentUserLevel] = useState<any>(null);
+    const [userOriginalData, setUserOriginalData] = useState<any>(null);
 
     const isSystemAdmin = loggedInUserLevel === 1;
 
@@ -39,7 +42,7 @@ const AddDepartmentUser: React.FC = () => {
                     getUserLevels(userOfficeId, loggedInUserLevel)
                 ]);
                 let filteredOffices = offices;
-                if (isSystemAdmin) {
+                if (isSystemAdmin && !isEditMode) {
                     if (filteredOffices.length > 0) {
                         const defaultOfficeId = filteredOffices[0].office_id;
                         setFieldValue("office", defaultOfficeId.toString());
@@ -54,7 +57,7 @@ const AddDepartmentUser: React.FC = () => {
                 setOfficeList(filteredOffices);
 
                 let filteredLevels = levels;
-                if (isSystemAdmin) {
+                if (isSystemAdmin && !isEditMode) {
                     filteredLevels = levels.filter((l: any) => l.level_id === 2 || l.level_id === 3);
                 }
                 setUserLevelList(filteredLevels);
@@ -65,32 +68,70 @@ const AddDepartmentUser: React.FC = () => {
         };
         fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [userOfficeId, loggedInUserLevel, isSystemAdmin]);
+    }, [userOfficeId, loggedInUserLevel, isSystemAdmin, isEditMode]);
 
     // Fetch existing user data in edit mode
     useEffect(() => {
-        if (!isEditMode) return;
+        if (!isEditMode || !id) return;
         const fetchUserData = async () => {
             setInitialLoading(true);
             try {
-                const result = await getManageDepartmentUserData({ page: 1, limit: 10000 });
-                const user = result.data.find((u: any) => String(u.userId) === id);
+                let user: any = null;
+                try {
+                    user = await getDepartmentUserById(id);
+                } catch (apiErr: any) {
+                    if (apiErr?.response?.status === 404) {
+                        const { getManageDepartmentUserData } = await import("../../../api/userManagementApi");
+                        const result = await getManageDepartmentUserData({ page: 1, limit: 1000 });
+                        const found = result.data.find((u: any) => String(u.userId) === id);
+                        if (found) {
+                            user = {
+                                user_id: found.userId,
+                                username: found.userName,
+                                name: found.name,
+                                designation: found.designation === "N/A" ? "" : found.designation,
+                                mobile: found.mobileNo === "N/A" ? "" : found.mobileNo,
+                                email: found.email || "",
+                                office_code: found.officeName,
+                                levelDetails: { level_name: found.userLevel }
+                            };
+                            const matchedOff = officeList.find((o: any) => o.office_code === found.officeName || o.office_name === found.officeName);
+                            if (matchedOff) {
+                                user.office_id = matchedOff.office_id;
+                            } else if (found.officeName === "ASNIC") {
+                                user.office_id = -1;
+                            }
+                            const matchedLvl = userLevelList.find((l: any) => l.level_name === found.userLevel);
+                            if (matchedLvl) {
+                                user.user_level = matchedLvl.level_id;
+                            } else if (found.userLevel === "NIC Admin") {
+                                user.user_level = 0;
+                            }
+                        }
+                    } else {
+                        throw apiErr;
+                    }
+                }
+
                 if (user) {
-                    // Find the matching office from officeList
-                    const matchedOffice = officeList.find((o: any) => o.office_code === user.officeName || o.office_name === user.officeName);
-                    if (matchedOffice) {
-                        setFieldValue("office", matchedOffice.office_id.toString());
-                    }
-                    setFieldValue("user_name", user.userName || "");
-                    // Find the matching level from userLevelList
-                    const matchedLevel = userLevelList.find((l: any) => l.level_name === user.userLevel);
-                    if (matchedLevel) {
-                        setFieldValue("user_level", matchedLevel.level_id.toString());
-                    }
+                    setUserOriginalData(user);
+                    setFieldValue("office", user.office_id !== undefined && user.office_id !== null ? String(user.office_id) : "");
+                    setFieldValue("user_name", user.username || "");
+                    setFieldValue("user_level", user.user_level !== undefined && user.user_level !== null ? String(user.user_level) : "");
                     setFieldValue("name", user.name || "");
                     setFieldValue("designation", user.designation || "");
-                    setFieldValue("mobile_no", user.mobileNo || "");
-                    setFieldValue("email", ""); // Email not in list view, will need to be re-entered or left blank
+                    setFieldValue("mobile_no", user.mobile || "");
+                    setFieldValue("email", user.email || "");
+
+                    if (user.office_id === -1) {
+                        setCurrentUserOffice({ office_id: -1, office_name: "NIC State Centre", office_code: user.office_code || "ASNIC" });
+                    } else if (user.office_id) {
+                        setCurrentUserOffice({ office_id: user.office_id, office_name: user.office_name || user.office_code || `Office ${user.office_id}`, office_code: user.office_code || "" });
+                    }
+
+                    if (user.user_level !== undefined && user.user_level !== null) {
+                        setCurrentUserLevel({ level_id: user.user_level, level_name: user.levelDetails?.level_name || (user.user_level === 0 ? "NIC Admin" : `Level ${user.user_level}`) });
+                    }
                 }
             } catch (error) {
                 console.error("Failed to fetch user data for editing", error);
@@ -99,11 +140,25 @@ const AddDepartmentUser: React.FC = () => {
                 setInitialLoading(false);
             }
         };
-        if (officeList.length > 0 && userLevelList.length > 0) {
-            fetchUserData();
-        }
+        fetchUserData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isEditMode, id, officeList, userLevelList]);
+
+    const displayedOfficeList = React.useMemo(() => {
+        const list = [...officeList];
+        if (currentUserOffice && !list.some((o: any) => String(o.office_id) === String(currentUserOffice.office_id))) {
+            list.unshift(currentUserOffice);
+        }
+        return list;
+    }, [officeList, currentUserOffice]);
+
+    const displayedLevelList = React.useMemo(() => {
+        const list = [...userLevelList];
+        if (currentUserLevel && !list.some((l: any) => String(l.level_id) === String(currentUserLevel.level_id))) {
+            list.unshift(currentUserLevel);
+        }
+        return list;
+    }, [userLevelList, currentUserLevel]);
 
     const { values: formData, errors: fieldErrors, handleChange, validateAll, setBackendErrors, resetForm, setFieldValue } = useForm({
         office: "",
@@ -156,7 +211,19 @@ const AddDepartmentUser: React.FC = () => {
     });
 
     const handleReset = () => {
-        resetForm();
+        if (isEditMode && userOriginalData) {
+            setFieldValue("office", userOriginalData.office_id !== undefined && userOriginalData.office_id !== null ? String(userOriginalData.office_id) : "");
+            setFieldValue("user_name", userOriginalData.username || "");
+            setFieldValue("user_level", userOriginalData.user_level !== undefined && userOriginalData.user_level !== null ? String(userOriginalData.user_level) : "");
+            setFieldValue("name", userOriginalData.name || "");
+            setFieldValue("designation", userOriginalData.designation || "");
+            setFieldValue("mobile_no", userOriginalData.mobile || "");
+            setFieldValue("email", userOriginalData.email || "");
+            setFieldValue("access_key", "");
+            setFieldValue("reaccess_key", "");
+        } else {
+            resetForm();
+        }
     };
 
     const handleOfficeChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -187,8 +254,8 @@ const AddDepartmentUser: React.FC = () => {
 
         try {
             // Find office_code corresponding to selected office_id
-            const selectedOffice = officeList.find((o: any) => o.office_id === parseInt(formData.office, 10));
-            const office_code = selectedOffice ? selectedOffice.office_code : "";
+            const selectedOffice = displayedOfficeList.find((o: any) => String(o.office_id) === String(formData.office));
+            const office_code = selectedOffice ? selectedOffice.office_code : (userOriginalData?.office_code || "");
 
             const payload = {
                 ...formData,
@@ -246,10 +313,10 @@ const AddDepartmentUser: React.FC = () => {
                                 onChange={handleOfficeChange}
                                 required
                                 error={fieldErrors.office}
-                                disabled={isSystemAdmin}
+                                disabled={isSystemAdmin || isEditMode}
                             >
                                 <option value="" disabled>Select an Office</option>
-                                {officeList?.map((office: any) => (
+                                {displayedOfficeList?.map((office: any) => (
                                     <option key={office.office_id} value={office.office_id}>
                                         {office.office_name} (Code: {office.office_code})
                                     </option>
@@ -278,7 +345,7 @@ const AddDepartmentUser: React.FC = () => {
                                 error={fieldErrors.user_level}
                             >
                                 <option value="" disabled>Select a User Level</option>
-                                {userLevelList?.map((level: any) => (
+                                {displayedLevelList?.map((level: any) => (
                                     <option key={level.level_id} value={level.level_id}>
                                         {level.level_name}
                                     </option>
