@@ -9,7 +9,7 @@ import {
   Users, 
   CalendarClock, 
   Info, 
-  LayoutDashboard,
+  FileCheck,
   ArrowRight
 } from "lucide-react";
 import Button from "../../../components/Button/Button";
@@ -74,9 +74,9 @@ const steps = [
   },
   {
     id: 9,
-    title: "Configuring Applicant Dashboard",
-    description: "The applicant dashboard can be configured from here",
-    icon: <LayoutDashboard className="h-5 w-5" />,
+    title: "Acknowledgement page for recruitment",
+    description: "The acknowledgement page and submission receipt can be configured from here",
+    icon: <FileCheck className="h-5 w-5" />,
     link: "#"
   }
 ];

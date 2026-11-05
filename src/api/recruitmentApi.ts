@@ -131,6 +131,7 @@ export const getSectionsApi = async (recId: number, postCode?: number): Promise<
 
 export interface ReorderSectionsPayload {
   rec_id: number;
+  post_code?: number;
   sections: {
     sec_id: number;
     sec_poition: number;
@@ -145,6 +146,507 @@ export const reorderSectionsApi = async (payload: ReorderSectionsPayload): Promi
     data: payload,
   });
 };
+
+export interface PostFieldItem {
+  office_id: number;
+  postcode: number;
+  sec_id: number;
+  fieldname: string;
+  fieldlabel: string;
+  field_placeholder: string;
+  enabled: boolean;
+  mendatory: boolean;
+  field_order: number;
+  input_type?: string;
+}
+
+export interface GetPostFieldsResponse {
+  success: boolean;
+  data: PostFieldItem[];
+}
+
+export const getPostFieldsApi = async (postCode: number, secId: number): Promise<GetPostFieldsResponse> => {
+  return apiClient<GetPostFieldsResponse>({
+    url: "/recruitment/post-fields",
+    method: "GET",
+    params: { post_code: postCode, sec_id: secId },
+  });
+};
+
+export interface UpdatePostFieldsPayload {
+  post_code: number;
+  sec_id: number;
+  fields: {
+    fieldname: string;
+    fieldlabel?: string;
+    field_placeholder?: string;
+    enabled?: boolean | number;
+    mendatory?: boolean | number;
+    field_order?: number;
+  }[];
+}
+
+export const updatePostFieldsApi = async (payload: UpdatePostFieldsPayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/post-fields",
+    method: "PUT",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsApi = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export interface Step2MappedFieldItem {
+  fieldname: string;
+  fieldlabel: string;
+  sec_id?: number;
+  enabled?: boolean;
+}
+
+export const getStep2MappedFieldsApi = async (postCode: number): Promise<{ success: boolean; data: Step2MappedFieldItem[] }> => {
+  return apiClient<{ success: boolean; data: Step2MappedFieldItem[] }>({
+    url: "/recruitment/step2-mapped-fields",
+    method: "GET",
+    params: { post_code: postCode },
+  });
+};
+
+export const finalizeStep2Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step2/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== STEP 3: EDUCATIONAL QUALIFICATIONS ========================
+
+export interface PostQualificationItem {
+  q_name: string;
+  q_displayname: string;
+  post_code: number;
+  slno: number;
+  qn: string | null;
+  enabled: boolean;
+  mendatory: boolean;
+}
+
+export interface GetPostQualificationsResponse {
+  success: boolean;
+  data: PostQualificationItem[];
+}
+
+export const getPostQualificationsApi = async (postCode: number): Promise<GetPostQualificationsResponse> => {
+  return apiClient<GetPostQualificationsResponse>({
+    url: "/recruitment/post-qualifications",
+    method: "GET",
+    params: { post_code: postCode },
+  });
+};
+
+export interface UpdatePostQualificationsPayload {
+  rec_id?: number;
+  post_code: number;
+  qualifications: {
+    q_name: string;
+    enabled?: boolean | number;
+    mendatory?: boolean | number;
+    slno?: number;
+  }[];
+}
+
+export const updatePostQualificationsApi = async (payload: UpdatePostQualificationsPayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/post-qualifications",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsStep3Api = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts-step3",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const finalizeStep3Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step3/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== STEP 4: DOCUMENT UPLOADS ========================
+
+export interface PostDocItem {
+  slno: number;
+  docname: string;
+  doc_display: string;
+  post_code: number;
+  dn: string | null;
+  enabled: boolean;
+  mendatory: boolean;
+  tab_dependancy: string;
+  field_dependancy: string;
+  doc_size: number;
+}
+
+export interface GetPostDocsResponse {
+  success: boolean;
+  data: PostDocItem[];
+}
+
+export const getPostDocsApi = async (postCode: number): Promise<GetPostDocsResponse> => {
+  return apiClient<GetPostDocsResponse>({
+    url: "/recruitment/post-docs",
+    method: "GET",
+    params: { post_code: postCode },
+  });
+};
+
+export interface UpdatePostDocsPayload {
+  rec_id?: number;
+  post_code: number;
+  documents: {
+    docname: string;
+    doc_display?: string;
+    enabled?: boolean | number;
+    mendatory?: boolean | number;
+    slno?: number;
+    tab_dependancy?: string;
+    field_dependancy?: string;
+    doc_size?: number | string;
+  }[];
+}
+
+export const updatePostDocsApi = async (payload: UpdatePostDocsPayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/post-docs",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsStep4Api = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts-step4",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const finalizeStep4Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step4/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== STEP 5: EXPERIENCE MAPPING ========================
+
+export interface PostExperienceItem {
+  office_id?: number;
+  rec_id?: number;
+  post_code: number;
+  experience: boolean;
+  mandetory: boolean;
+}
+
+export interface UpdatePostExperiencePayload {
+  rec_id: number;
+  posts?: Array<{
+    post_code: number | string;
+    experience: boolean;
+    mandetory: boolean;
+  }>;
+  post_code?: number;
+  experience?: boolean;
+  mandetory?: boolean;
+}
+
+export const getPostExperienceApi = async (recId: number, postCode?: number): Promise<{ success: boolean; data: PostExperienceItem[] }> => {
+  return apiClient<{ success: boolean; data: PostExperienceItem[] }>({
+    url: "/recruitment/post-experience",
+    method: "GET",
+    params: { rec_id: recId, post_code: postCode },
+  });
+};
+
+export const updatePostExperienceApi = async (payload: UpdatePostExperiencePayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/post-experience",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsStep5Api = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts-step5",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const finalizeStep5Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step5/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== STEP 6: AGE FOR RESERVATION & CATEGORY FEES ========================
+
+export interface PostCategoryAgeItem {
+  pc_id?: number;
+  office_id?: number;
+  post_code: number;
+  category: string;
+  age_min: number;
+  age_max: number;
+  fee: number;
+  enabled: boolean;
+}
+
+export interface UpdatePostCategoryAgePayload {
+  rec_id?: number;
+  post_code: number;
+  categories: Array<{
+    category: string;
+    pc_id?: number | string;
+    age_min?: number | string;
+    age_max?: number | string;
+    fee?: number | string;
+    enabled?: boolean | number;
+  }>;
+}
+
+export const getPostCategoryAgeApi = async (postCode: number, recId?: number): Promise<{ success: boolean; data: PostCategoryAgeItem[] }> => {
+  return apiClient<{ success: boolean; data: PostCategoryAgeItem[] }>({
+    url: "/recruitment/post-category-age",
+    method: "GET",
+    params: { post_code: postCode, rec_id: recId },
+  });
+};
+
+export const updatePostCategoryAgeApi = async (payload: UpdatePostCategoryAgePayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/post-category-age",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsStep6Api = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts-step6",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const finalizeStep6Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step6/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== STEP 7: AGE CUT-OFF DATE ========================
+
+export interface AgeCutoffDateData {
+  office_id: number;
+  post_code: number;
+  id: number;
+  cdate: string;
+  enabled: boolean;
+}
+
+export interface UpdateAgeCutoffDatePayload {
+  rec_id?: number;
+  post_code: number;
+  cdate: string;
+  enabled?: boolean | number;
+}
+
+export const getAgeCutoffDateApi = async (postCode: number, recId?: number): Promise<{ success: boolean; data: AgeCutoffDateData }> => {
+  return apiClient<{ success: boolean; data: AgeCutoffDateData }>({
+    url: "/recruitment/age-cutoff-date",
+    method: "GET",
+    params: { post_code: postCode, rec_id: recId },
+  });
+};
+
+export const updateAgeCutoffDateApi = async (payload: UpdateAgeCutoffDatePayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/age-cutoff-date",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsStep7Api = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts-step7",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const finalizeStep7Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step7/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== STEP 8: INSTRUCTIONS PAGE ========================
+
+export interface InstructionPostItem {
+  post_code: number;
+  post_name: string;
+  total_vacancy: string;
+  pay_band: string;
+  qualifications?: Array<any>;
+  documents?: Array<any>;
+  experience?: { experience?: boolean; mendatory?: boolean } | null;
+  age_categories?: Array<any>;
+  cutoff_date?: string;
+  form_fields?: Array<string>;
+}
+
+export interface InstructionPageData {
+  office_id: number;
+  rec_id: number;
+  post_code?: number;
+  adv_no?: string;
+  rec_number?: string;
+  rec_title?: string;
+  rec_date?: string;
+  from_date?: string;
+  to_date?: string;
+  office_name?: string;
+  office_code?: string;
+  office_address?: string;
+  state_code?: string;
+  state_name?: string;
+  district?: string;
+  department?: string;
+  posts?: InstructionPostItem[];
+  total_vacancies?: number | string;
+  post_name?: string;
+  total_vacancy?: string;
+  pay_band?: string;
+  cutoff_date?: string;
+  qualifications?: Array<any>;
+  documents?: Array<any>;
+  experience?: { experience?: boolean; mendatory?: boolean } | null;
+  age_categories?: Array<any>;
+  form_fields?: Array<string>;
+  custom_instruction?: string;
+  raw_instruction: string;
+  rendered_instruction: string;
+  doc_list_html: string;
+  age_details_html: string;
+}
+
+export interface UpdateInstructionPagePayload {
+  rec_id: number;
+  post_code?: number;
+  instruction: string;
+}
+
+export const getInstructionPageApi = async (recId: number, postCode?: number): Promise<{ success: boolean; data: InstructionPageData }> => {
+  return apiClient<{ success: boolean; data: InstructionPageData }>({
+    url: "/recruitment/instruction-page",
+    method: "GET",
+    params: { rec_id: recId, ...(postCode ? { post_code: postCode } : {}) },
+  });
+};
+
+export const updateInstructionPageApi = async (payload: UpdateInstructionPagePayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/instruction-page",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsStep8Api = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts-step8",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const finalizeStep8Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step8/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== STEP 9: ACKNOWLEDGEMENT PAGE ========================
+
+export interface AcknowledgementPageData extends InstructionPageData {
+  custom_ack?: string;
+  ack_page?: string;
+  selected_post?: any;
+}
+
+export interface UpdateAcknowledgementPagePayload {
+  rec_id: number;
+  post_code: number;
+  ack_page: string;
+}
+
+export const getAcknowledgementPageApi = async (recId: number, postCode?: number): Promise<{ success: boolean; data: AcknowledgementPageData }> => {
+  return apiClient<{ success: boolean; data: AcknowledgementPageData }>({
+    url: "/recruitment/acknowledgement-page",
+    method: "GET",
+    params: { rec_id: recId, ...(postCode ? { post_code: postCode } : {}) },
+  });
+};
+
+export const updateAcknowledgementPageApi = async (payload: UpdateAcknowledgementPagePayload): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: "/recruitment/acknowledgement-page",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const getConfiguredPostsStep9Api = async (recId: number): Promise<{ configuredPostCodes: number[] }> => {
+  return apiClient<{ configuredPostCodes: number[] }>({
+    url: "/recruitment/configured-posts-step9",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const finalizeStep9Api = async (recId: number): Promise<{ success: boolean; message: string }> => {
+  return apiClient<{ success: boolean; message: string }>({
+    url: "/recruitment/step9/finalize",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
 
 
 export const recruitmentApi = async (): Promise<Recruitment[]> => {

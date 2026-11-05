@@ -3,6 +3,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Step1BasicDetails from './steps/Step1BasicDetails';
 // @ts-ignore - Temporary comment to trigger TS server refresh
 import Step2BasicInfoMapping from './steps/Step2BasicInfoMapping';
+import Step3EduQual from './steps/Step3EduQual';
+import Step4DocUploads from './steps/Step4DocUploads';
+import Step5ExperienceMapping from './steps/Step5ExperienceMapping';
+import Step6AgeReservation from './steps/Step6AgeReservation';
+import Step7AgeCutoffDate from './steps/Step7AgeCutoffDate';
+import Step8Instructions from './steps/Step8Instructions';
+import Step9Acknowledgement from './steps/Step9Acknowledgement';
 import Button from '../../../components/Button/Button';
 import RecruitmentPageLayout from '../../../components/DashboardModules/Recruitment/RecruitmentPageLayout';
 import { getRecruitmentDraftApi } from '../../../api/recruitmentApi';
@@ -16,7 +23,7 @@ import {
   Users,
   CalendarClock,
   Info,
-  LayoutDashboard,
+  FileCheck,
   Check
 } from "lucide-react";
 
@@ -30,7 +37,7 @@ const steps = [
   { id: 6, label: 'Age for Reservation', icon: Users },
   { id: 7, label: 'Age Cut-off Date', icon: CalendarClock },
   { id: 8, label: 'Instructions', icon: Info },
-  { id: 9, label: 'Applicant Dashboard', icon: LayoutDashboard },
+  { id: 9, label: 'Acknowledgement Page', icon: FileCheck },
 ];
 
 const CreateRecruitmentWizard: React.FC = () => {
@@ -111,11 +118,14 @@ const CreateRecruitmentWizard: React.FC = () => {
 
             // Determine stage to resume from
             const isOngoing = rec.published === 1 || rec.published === true;
+            const requestedStep = stepParam ? parseInt(stepParam, 10) : NaN;
             const dbStep = Number(rec.current_step) || (isOngoing ? 9 : 2);
+            // allowedMax is strictly from DB — URL step param cannot expand access
             const allowedMax = isOngoing ? 9 : Math.max(dbStep, 2);
 
-            let targetStep = stepParam ? parseInt(stepParam, 10) : dbStep;
+            let targetStep = !isNaN(requestedStep) ? requestedStep : dbStep;
             if (isNaN(targetStep) || targetStep < 1) targetStep = 1;
+            // Clamp to allowedMax so URL cannot skip past DB progress
             targetStep = Math.min(targetStep, allowedMax);
 
             setCurrentStep(targetStep);
@@ -129,7 +139,17 @@ const CreateRecruitmentWizard: React.FC = () => {
       };
       fetchDraft();
     }
-  }, [recIdParam, stepParam]);
+  }, [recIdParam]);
+
+  // Synchronize stepParam from URL with active step state (only within allowed steps)
+  useEffect(() => {
+    if (stepParam) {
+      const parsed = parseInt(stepParam, 10);
+      if (!isNaN(parsed) && parsed >= 1 && parsed <= steps.length) {
+        setCurrentStep(parsed);
+      }
+    }
+  }, [stepParam]);
 
   // Scroll to top when step changes
   useEffect(() => {
@@ -198,6 +218,72 @@ const CreateRecruitmentWizard: React.FC = () => {
             onBack={prevStep}
           />
         );
+      case 3:
+        return (
+          <Step3EduQual
+            step1Data={wizardData.step1}
+            initialData={wizardData.step3}
+            onNext={(data) => nextStep(data, 3)}
+            onBack={prevStep}
+          />
+        );
+      case 4:
+        return (
+          <Step4DocUploads
+            step1Data={wizardData.step1}
+            initialData={wizardData.step4}
+            onNext={(data) => nextStep(data, 4)}
+            onBack={prevStep}
+          />
+        );
+      case 5:
+        return (
+          <Step5ExperienceMapping
+            step1Data={wizardData.step1}
+            initialData={wizardData.step5}
+            onNext={(data) => nextStep(data, 5)}
+            onBack={prevStep}
+          />
+        );
+      case 6:
+        return (
+          <Step6AgeReservation
+            step1Data={wizardData.step1}
+            initialData={wizardData.step6}
+            onNext={(data) => nextStep(data, 6)}
+            onBack={prevStep}
+          />
+        );
+      case 7:
+        return (
+          <Step7AgeCutoffDate
+            step1Data={wizardData.step1}
+            initialData={wizardData.step7}
+            onNext={(data) => nextStep(data, 7)}
+            onBack={prevStep}
+          />
+        );
+      case 8:
+        return (
+          <Step8Instructions
+            step1Data={wizardData.step1}
+            initialData={wizardData.step8}
+            onNext={(data) => nextStep(data, 8)}
+            onBack={prevStep}
+          />
+        );
+      case 9:
+        return (
+          <Step9Acknowledgement
+            step1Data={wizardData.step1}
+            initialData={wizardData.step9}
+            onNext={(data) => {
+              if (data) nextStep(data, 9);
+              navigate('/recruitments');
+            }}
+            onBack={prevStep}
+          />
+        );
       default:
         return (
           <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
@@ -220,74 +306,70 @@ const CreateRecruitmentWizard: React.FC = () => {
 
   return (
     <RecruitmentPageLayout isLoading={isLoadingDraft}>
-      {/* Stepper Header */}
-      <div className="sticky top-0 z-20 mb-8 -mt-6 -mx-4 sm:-mx-6 lg:-mx-8 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="max-w-7xl mx-auto pt-5 pb-10 px-4 sm:px-6 lg:px-8 overflow-visible">
-          <div className="flex items-center justify-between w-full mx-auto">
+      <div className="flex flex-col lg:flex-row gap-5 items-start w-full max-w-full py-2 px-1 sm:px-2">
+        {/* Main Step Content (Left, Expanded) */}
+        <div className="flex-1 min-w-0 w-full order-2 lg:order-1">
+          {renderStepContent()}
+        </div>
+
+        {/* Vertical Stepper Header on Extreme Right (Slim & Compact) */}
+        <div className="w-full lg:w-48 shrink-0 order-1 lg:order-2 lg:sticky lg:top-6 border-l border-slate-200/60 dark:border-slate-800/60 lg:pl-3">
+          <div className="flex flex-col space-y-0.5">
             {steps.map((step, index) => {
               const isActive = currentStep === step.id;
               const isCompleted = !isActive && step.id < maxStepReached;
               const isUnlocked = step.id <= maxStepReached;
               const isClickable = isUnlocked;
 
-              // Step Circle styling:
-              // Completed: Green with Checkmark
-              // Active: Sidebar Color (gradient from-[#020024] to-[#090979])
-              // Unlocked: Subtle sidebar theme
-              // Inaccessible / Remaining: Grey
               let circleClass = "bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-600";
               if (isActive) {
-                circleClass = "bg-gradient-to-b from-[#020024] to-[#090979] text-white ring-4 ring-[#090979]/25 shadow-md shadow-[#090979]/30";
+                circleClass = "bg-gradient-to-b from-[#020024] to-[#090979] text-white ring-2 ring-[#090979]/20 shadow-sm";
               } else if (isCompleted) {
-                circleClass = "bg-emerald-600 text-white hover:bg-emerald-700 ring-4 ring-emerald-500/20 shadow-sm";
+                circleClass = "bg-emerald-600 text-white hover:bg-emerald-700 ring-2 ring-emerald-500/20";
               } else if (isUnlocked) {
-                circleClass = "bg-[#090979]/10 text-[#090979] border-2 border-[#090979]/40 hover:bg-[#090979]/20 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-700";
+                circleClass = "bg-[#090979]/10 text-[#090979] border border-[#090979]/30 hover:bg-[#090979]/20 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-700";
               }
 
-              // Label styling:
-              let labelClass = "text-slate-400 dark:text-slate-600 hidden sm:block";
+              let labelClass = "text-slate-400 dark:text-slate-500 text-xs";
               if (isActive) {
-                labelClass = "text-[#090979] dark:text-indigo-400 font-bold";
+                labelClass = "text-[#090979] dark:text-indigo-400 font-bold text-xs";
               } else if (isCompleted) {
-                labelClass = "text-emerald-700 dark:text-emerald-400 font-medium";
+                labelClass = "text-emerald-700 dark:text-emerald-400 font-semibold text-xs";
               } else if (isUnlocked) {
-                labelClass = "text-[#090979]/80 dark:text-indigo-400/80 font-medium";
+                labelClass = "text-slate-700 dark:text-slate-300 font-medium text-xs";
               }
 
               return (
                 <React.Fragment key={step.id}>
-                  {/* Step Item */}
+                  {/* Step Item Row */}
                   <div
-                    className={`relative flex flex-col items-center group transition-all ${
-                      isClickable ? "cursor-pointer hover:scale-105" : "cursor-not-allowed opacity-50 select-none"
+                    className={`flex items-center gap-2.5 py-1 px-1.5 rounded-md transition-all ${
+                      isClickable ? "cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/60" : "cursor-not-allowed opacity-50 select-none"
                     }`}
                     onClick={() => isClickable && handleStepClick(step.id)}
                     title={
                       isClickable
                         ? `Go to Step ${step.id}: ${step.label}`
-                        : `Step ${step.id} is locked. Complete Step ${maxStepReached} to unlock.`
+                        : `Step ${step.id} is locked.`
                     }
                   >
-                    <div
-                      className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold z-10 transition-all ${circleClass}`}
-                    >
-                      {isCompleted ? <Check className="w-4 h-4 stroke-[2.5]" /> : <step.icon className="w-4 h-4" />}
+                    <div className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold shrink-0 transition-all ${circleClass}`}>
+                      {isCompleted ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <step.icon className="w-3.5 h-3.5" />}
                     </div>
-                    {/* Label */}
-                    <div
-                      className={`absolute top-10 w-20 sm:w-24 text-center text-[10px] leading-tight transition-colors ${labelClass}`}
-                    >
+                    <div className={`leading-tight truncate transition-colors ${labelClass}`}>
                       {step.label}
                     </div>
                   </div>
 
-                  {/* Connector Line */}
+                  {/* Vertical Connector Line */}
                   {index < steps.length - 1 && (
-                    <div
-                      className={`flex-1 h-[2px] mx-1 sm:mx-2 transition-colors ${
-                        step.id < maxStepReached ? "bg-emerald-500 dark:bg-emerald-600" : "bg-slate-200 dark:bg-slate-700"
-                      }`}
-                    />
+                    <div className="pl-[0.95rem]">
+                      <div
+                        className={`w-[2px] h-2.5 transition-colors ${
+                          step.id < maxStepReached ? "bg-emerald-500 dark:bg-emerald-600" : "bg-slate-200 dark:bg-slate-700"
+                        }`}
+                      />
+                    </div>
                   )}
                 </React.Fragment>
               );
@@ -295,13 +377,9 @@ const CreateRecruitmentWizard: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Step Content */}
-      <div className="space-y-6 max-w-6xl mx-auto pb-8 px-4 xl:px-0">
-        {renderStepContent()}
-      </div>
     </RecruitmentPageLayout>
   );
+
 };
 
 export default CreateRecruitmentWizard;

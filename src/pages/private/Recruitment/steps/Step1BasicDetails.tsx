@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Plus, Minus, FilePlus } from 'lucide-react';
 import FormInput from '../../../../components/Forms/ForminputText';
 import FormInputDate from '../../../../components/Forms/FormInputDate';
 import FormTextarea from '../../../../components/Forms/ForminputTextarea';
@@ -75,7 +75,7 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Real-time onBlur duplicate check
-  const handleBlur = async (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleBlur = useCallback(async (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     if (!value || !value.trim()) return;
 
@@ -112,7 +112,7 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
         console.error("Error checking URL uniqueness:", err);
       }
     }
-  };
+  }, [formData.rec_id, formData.public_url_userdefined, initialData?.rec_id]);
 
   // Sync state if initialData changes (e.g., when returning from Step 2)
   useEffect(() => {
@@ -130,7 +130,7 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
     }
   }, [initialData]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     if (name === 'public_url_userdefined') {
       const suffix = value.trim() ? `/${value.trim()}` : (formData.rid ? `/${formData.rid}` : '/[Auto-generated]');
@@ -167,12 +167,14 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
     }
     
     setErrors(prev => ({ ...prev, [name]: error }));
-  };
+  }, [formData.rid, formData.start_date]);
 
-  const handlePostDetailChange = (index: number, field: keyof PostDetail, value: string) => {
-    const newDetails = [...postDetails];
-    newDetails[index][field] = value;
-    setPostDetails(newDetails);
+  const handlePostDetailChange = useCallback((index: number, field: keyof PostDetail, value: string) => {
+    setPostDetails(prevDetails => {
+      const newDetails = [...prevDetails];
+      newDetails[index] = { ...newDetails[index], [field]: value };
+      return newDetails;
+    });
     
     // On-change validation
     let error = "";
@@ -190,18 +192,20 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
     }
     
     setErrors(prev => ({ ...prev, [errorKey]: error }));
-  };
+  }, []);
 
-  const addPostDetail = () => {
-    setPostDetails([...postDetails, { post_code: '', post_name: '', total_vacancy: '', pay_band: '' }]);
-  };
+  const addPostDetail = useCallback(() => {
+    setPostDetails(prev => [...prev, { post_code: '', post_name: '', total_vacancy: '', pay_band: '' }]);
+  }, []);
 
-  const removePostDetail = (index: number) => {
-    if (postDetails.length > 1) {
-      const newDetails = postDetails.filter((_, i) => i !== index);
-      setPostDetails(newDetails);
-    }
-  };
+  const removePostDetail = useCallback((index: number) => {
+    setPostDetails(prev => {
+      if (prev.length > 1) {
+        return prev.filter((_, i) => i !== index);
+      }
+      return prev;
+    });
+  }, []);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -339,11 +343,18 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
           </div>
         )}
         
-        {/* Basic Information Section */}
+        {/* Basic Information Header */}
         <div>
-          <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4 border-b border-slate-200 dark:border-slate-700 pb-2">
-            Recruitment details
-          </h3>
+          <div className="border-b border-slate-200 dark:border-slate-700 pb-3 mb-6">
+            <h3 className="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+              <FilePlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              Step 1: Recruitment details
+            </h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Enter basic recruitment advertisement details, file numbers, application dates, and post vacancies.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormInput
               label="URL for Candidate"
