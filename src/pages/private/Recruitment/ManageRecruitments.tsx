@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, Edit2, ArrowRightCircle, Globe } from "lucide-react";
+import { Plus, Edit2, ArrowRightCircle, Globe, ExternalLink } from "lucide-react";
 import Table from "../../../components/Table/Table";
 import RecruitmentPageLayout from "../../../components/DashboardModules/Recruitment/RecruitmentPageLayout";
 import Button from "../../../components/Button/Button";
@@ -70,14 +70,26 @@ const ManageRecruitments: React.FC = () => {
       header: "URL",
       accessorKey: "url",
       cell: (item) => {
-        const displayUrl = item.public_url_userdefined || item.public_url_generated || item.url;
+        const displayUrl = (item.url || item.public_url_generated || item.public_url_userdefined || "").trim();
+        if (!displayUrl) {
+          return <span className="text-xs italic text-gray-400">-</span>;
+        }
+        const href = /^https?:\/\//i.test(displayUrl)
+          ? displayUrl
+          : `${window.location.origin}${displayUrl.startsWith("/") ? "" : "/"}${displayUrl}`;
         return (
-          <div className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-mono">
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-mono hover:underline max-w-[200px]"
+            title={href}
+          >
             <Globe className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="truncate max-w-[160px]" title={displayUrl}>
-              {displayUrl}
-            </span>
-          </div>
+            <span className="truncate">{displayUrl}</span>
+            <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-70" />
+          </a>
         );
       }
     },

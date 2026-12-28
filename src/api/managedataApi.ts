@@ -117,7 +117,14 @@ export const getStates = async (): Promise<any[]> => {
   });
 };
 
-export const generateOfficeCode = async (stateCode: string): Promise<{ office_code: string }> => {
+export const getDistricts = async (): Promise<any[]> => {
+  return apiClient({
+    url: '/common/districts',
+    method: 'GET',
+  });
+};
+
+export const generateOfficeCode = async (stateCode: string = "AS"): Promise<{ office_code: string }> => {
   return apiClient({
     url: '/common/generate-office-code',
     method: 'GET',

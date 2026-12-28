@@ -1,5 +1,5 @@
 import type { Recruitment } from "../types/recruitment";
-import { apiClient } from "./apiClient";
+import { apiClient, axiosInstance } from "./apiClient";
 
 export interface PostDetailDto {
   post_code?: number | string;
@@ -645,6 +645,272 @@ export const finalizeStep9Api = async (recId: number): Promise<{ success: boolea
     method: "POST",
     data: { rec_id: recId },
   });
+};
+
+// ======================== STEP 10: DASHBOARD LINKS & PUBLISH ========================
+
+export interface DashboardLinkItem {
+  office_id: number;
+  rec_id: number;
+  sl: number;
+  link_name: string;
+  link: string;
+  link_desc: string;
+  link_enabled: boolean;
+  enable_date: string | null;
+  stop_date: string | null;
+  link_icon: string;
+  is_file: boolean;
+}
+
+export interface DashboardLinkRecruitmentInfo {
+  rec_id: number;
+  office_id: number;
+  rid: string;
+  rec_number: string;
+  rec_date: string;
+  rec_details: string;
+  public_url_generated: string;
+  public_url_userdefined: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  current_step: number;
+  published: number;
+}
+
+export interface DashboardLinksData {
+  links: DashboardLinkItem[];
+  is_published: boolean;
+  public_url: string;
+  site_url: string;
+  recruitment: DashboardLinkRecruitmentInfo;
+}
+
+export interface GetDashboardLinksResponse {
+  success: boolean;
+  data: DashboardLinksData;
+}
+
+export interface SaveDashboardLinkPayload {
+  rec_id: number;
+  sl?: number;
+  link_name: string;
+  link_desc: string;
+  link_enabled: number | boolean;
+  enable_date?: string | null;
+  stop_date?: string | null;
+  link_icon: string;
+  link_type: "url" | "file";
+  manual_link?: string | null;
+  file_name?: string | null;
+  file_data?: string | null;
+}
+
+export const getDashboardLinksApi = async (recId: number): Promise<GetDashboardLinksResponse> => {
+  return apiClient<GetDashboardLinksResponse>({
+    url: "/recruitment/dashboard-links",
+    method: "GET",
+    params: { rec_id: recId },
+  });
+};
+
+export const createDashboardLinkApi = async (
+  payload: SaveDashboardLinkPayload
+): Promise<{ success: boolean; message: string; data?: DashboardLinkItem }> => {
+  return apiClient({
+    url: "/recruitment/dashboard-links",
+    method: "POST",
+    data: payload,
+  });
+};
+
+export const updateDashboardLinkApi = async (
+  sl: number,
+  payload: SaveDashboardLinkPayload
+): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: `/recruitment/dashboard-links/${sl}`,
+    method: "PUT",
+    data: payload,
+  });
+};
+
+export const deleteDashboardLinkApi = async (
+  sl: number,
+  recId: number
+): Promise<{ success: boolean; message: string }> => {
+  return apiClient({
+    url: `/recruitment/dashboard-links/${sl}`,
+    method: "DELETE",
+    params: { rec_id: recId },
+  });
+};
+
+export const getDashboardLinkFileBlobApi = async (filepath: string): Promise<Blob> => {
+  const baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
+  const response = await axiosInstance.get("/recruitment/dashboard-links/file", {
+    baseURL,
+    params: { filepath },
+    responseType: "blob",
+    withCredentials: true,
+  });
+  return response.data;
+};
+
+export const publishRecruitmentApi = async (
+  recId: number
+): Promise<{ success: boolean; message: string; data: { rec_id: number; published: number; is_published: boolean } }> => {
+  return apiClient({
+    url: "/recruitment/publish",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+export const unpublishRecruitmentApi = async (
+  recId: number
+): Promise<{ success: boolean; message: string; data: { rec_id: number; published: number; is_published: boolean } }> => {
+  return apiClient({
+    url: "/recruitment/unpublish",
+    method: "POST",
+    data: { rec_id: recId },
+  });
+};
+
+// ======================== APPLICATION FORM PREVIEW (CODEIGNITER *_perview) ========================
+
+export interface PreviewSelectOption {
+  value: string;
+  label: string;
+}
+
+export interface PreviewPost {
+  post_code: number;
+  post_name: string;
+  total_vacancy: number;
+  pay_band: string;
+}
+
+export interface PreviewSection {
+  sec_id: number;
+  sec_name: string;
+  sec_label: string;
+  sec_poition: number;
+  copy_checkbox: boolean;
+}
+
+export interface PreviewField {
+  fieldname: string;
+  sec_id: number;
+  fieldlabel: string;
+  field_placeholder: string;
+  fieldlength: number;
+  input_type: string;
+  is_date: boolean;
+  div_size: string;
+  dropdown_src: string;
+  field_dependancy: string;
+  mendatory: boolean;
+  field_order: number;
+}
+
+export interface PreviewQualification {
+  q_name: string;
+  q_displayname: string;
+  slno: number;
+  mendatory: boolean;
+}
+
+export interface PreviewDocument {
+  slno: number;
+  docname: string;
+  doc_display: string;
+  mendatory: boolean;
+  doc_size: number;
+}
+
+export interface ApplicationPreviewData {
+  office_name: string;
+  header_text: string;
+  recruitment: {
+    rec_id: number;
+    rid: string;
+    rec_number: string;
+    rec_details: string;
+    start_date: string | null;
+    end_date: string | null;
+    published: number;
+  };
+  posts: PreviewPost[];
+  selected_post: PreviewPost | null;
+  sections: PreviewSection[];
+  fields: PreviewField[];
+  dropdowns: Record<string, PreviewSelectOption[]>;
+  rcategory_options: PreviewSelectOption[];
+  lang_options: PreviewSelectOption[];
+  center_options: PreviewSelectOption[];
+  qualifications: PreviewQualification[];
+  experience_step: boolean;
+  experience_mandetory: boolean;
+  documents: PreviewDocument[];
+}
+
+export const getApplicationPreviewApi = async (
+  recId: number,
+  postCode?: number
+): Promise<{ success: boolean; data: ApplicationPreviewData }> => {
+  return apiClient({
+    url: "/recruitment/application-preview",
+    method: "GET",
+    params: {
+      rec_id: recId,
+      ...(postCode ? { post_code: postCode } : {}),
+    },
+  });
+};
+
+// ======================== PUBLIC RECRUITMENT LANDING PAGE ========================
+
+export interface PublicRecruitmentLink {
+  sl: number;
+  link_name: string;
+  link: string;
+  link_desc: string;
+  link_icon: string;
+  is_file: boolean;
+}
+
+export interface PublicRecruitmentData {
+  office_name: string;
+  header_text: string;
+  is_published: boolean;
+  recruitment: {
+    rec_id: number;
+    rid: string;
+    rec_number: string;
+    rec_date: string;
+    rec_details: string;
+    public_url_generated: string;
+    start_date: string | null;
+    end_date: string | null;
+    published: number;
+  };
+  posts: PreviewPost[];
+  links: PublicRecruitmentLink[];
+}
+
+export const getPublicRecruitmentApi = async (
+  rid: string
+): Promise<{ success: boolean; data: PublicRecruitmentData }> => {
+  return apiClient({
+    url: `/public/recruitment/${encodeURIComponent(rid)}`,
+    method: "GET",
+  });
+};
+
+export const getPublicRecruitmentFileUrl = (rid: string, filepath: string): string => {
+  const baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
+  return `${baseURL}/public/recruitment/${encodeURIComponent(rid)}/file?filepath=${encodeURIComponent(filepath)}`;
 };
 
 

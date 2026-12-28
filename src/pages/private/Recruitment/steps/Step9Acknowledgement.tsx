@@ -1084,7 +1084,7 @@ const Step9Acknowledgement: React.FC<Step9Props> = ({ step1Data, initialData, on
       if (!isNaN(numericRecId) && numericRecId > 0) {
         await finalizeStep9Api(numericRecId);
       }
-      toast.success('Step 9 Acknowledgement finalized successfully! Recruitment configuration complete.');
+      toast.success('Step 9 Acknowledgement finalized successfully! Proceeding to Publish Statement.');
       onNext({
         step9: {
           selectedPost,
@@ -1377,7 +1377,7 @@ const Step9Acknowledgement: React.FC<Step9Props> = ({ step1Data, initialData, on
                   Saving Acknowledgement...
                 </>
               ) : (
-                'Save & Complete Recruitment'
+                'Save & Proceed to Step 10'
               )}
             </Button>
           </div>

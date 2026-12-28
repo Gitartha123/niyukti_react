@@ -1,40 +1,25 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import FormLayout from "../../../components/Common/formLayout";
 import FormInput from "../../../components/Forms/ForminputText";
 import FormSelect from "../../../components/Forms/ForminputSelect";
 import FormTextarea from "../../../components/Forms/ForminputTextarea";
 import Button from "../../../components/Button/Button";
-import { Map, Hash, Building, MapPin, ToggleRight, Mail } from "lucide-react";
+import { Hash, Building, MapPin, ToggleRight, Mail } from "lucide-react";
 import { isRequired, isValidEmail, isAlphaNumericStrict, isAlphaNumericChars } from "../../../utils/validation";
 import { useForm } from "../../../hooks/useForm";
 import { toast } from "react-toastify";
-import { getStates, generateOfficeCode } from "../../../api/managedataApi";
+import { getDistricts, generateOfficeCode } from "../../../api/managedataApi";
 import { addOffice } from "../../../api/onboardingApi";
+import { ASSAM_DISTRICTS } from "../../../constants/districts";
 
 const AddOffice: React.FC = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
-    const [statesList, setStatesList] = useState<any[]>([]);
-
-    useEffect(() => {
-        const fetchStates = async () => {
-            try {
-                const response = await getStates();
-                // Check if response has data array or is the array itself
-                const data = Array.isArray(response) ? response : (response as any).data || [];
-                setStatesList(data);
-            } catch (error) {
-                console.error("Failed to load states:", error);
-                toast.error("Failed to load state list");
-            }
-        };
-        fetchStates();
-    }, []);
-
+    const [districtsList, setDistrictsList] = useState<any[]>([]);
 
     const { values: formData, errors: fieldErrors, handleChange, setFieldValue, validateAll, setBackendErrors, resetForm } = useForm({
-        state: "",
+        state: "AS",
         office_code: "",
         office_name: "",
         office_address: "",
@@ -42,7 +27,6 @@ const AddOffice: React.FC = () => {
         rec_enable: "",
         office_email: ""
     }, {
-        state: [{ check: isRequired, message: "This field is required" }],
         office_code: [
             { check: isRequired, message: "This field is required" },
             { check: isAlphaNumericStrict, message: "Office Code can only contain letters and numbers without spaces" }
@@ -56,8 +40,7 @@ const AddOffice: React.FC = () => {
             { check: isAlphaNumericChars, message: "Office Address contains invalid characters" }
         ],
         district: [
-            { check: isRequired, message: "This field is required" },
-            { check: isAlphaNumericChars, message: "District contains invalid characters" }
+            { check: isRequired, message: "Please select a district" }
         ],
         rec_enable: [
             { check: isRequired, message: "This field is required" },
@@ -69,33 +52,43 @@ const AddOffice: React.FC = () => {
         ]
     });
 
-    const prevStateRef = useRef(formData.state);
+    const fetchOfficeCode = async () => {
+        try {
+            const response: any = await generateOfficeCode("AS");
+            const newCode = response?.data?.office_code || response?.office_code;
+            if (newCode) {
+                setFieldValue("office_code", newCode);
+            }
+        } catch (error) {
+            console.error("Failed to generate office code:", error);
+            toast.error("Failed to generate office code");
+        }
+    };
 
     useEffect(() => {
-        if (formData.state === prevStateRef.current) return;
-        prevStateRef.current = formData.state;
-
-        const fetchOfficeCode = async () => {
-            if (formData.state) {
-                try {
-                    const response: any = await generateOfficeCode(formData.state);
-                    const newCode = response?.data?.office_code || response?.office_code;
-                    if (newCode) {
-                        setFieldValue("office_code", newCode);
-                    }
-                } catch (error) {
-                    console.error("Failed to generate office code:", error);
-                    toast.error("Failed to generate office code");
+        const fetchDistricts = async () => {
+            try {
+                const response = await getDistricts();
+                const data = Array.isArray(response) ? response : (response as any).data || [];
+                if (data.length > 0) {
+                    setDistrictsList(data);
+                } else {
+                    setDistrictsList(ASSAM_DISTRICTS);
                 }
-            } else {
-                setFieldValue("office_code", "");
+            } catch (error) {
+                console.error("Failed to load districts:", error);
+                setDistrictsList(ASSAM_DISTRICTS);
             }
         };
+
+        fetchDistricts();
         fetchOfficeCode();
-    }, [formData.state, setFieldValue]);
+    }, []);
 
     const handleReset = () => {
         resetForm();
+        setFieldValue("state", "AS");
+        fetchOfficeCode();
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -108,9 +101,8 @@ const AddOffice: React.FC = () => {
         setLoading(true);
 
         try {
-            // Actual API call
             await addOffice({
-                state: formData.state,
+                state: "AS",
                 office_code: formData.office_code,
                 office_name: formData.office_name,
                 office_address: formData.office_address,
@@ -139,8 +131,6 @@ const AddOffice: React.FC = () => {
 
     return (
         <div className="w-full max-w-4xl mx-auto space-y-6">
-
-
             <FormLayout
                 title="Office Details"
                 subtitle="Enter the information for the new office."
@@ -149,23 +139,6 @@ const AddOffice: React.FC = () => {
                 <form className="space-y-6" onSubmit={handleSubmit}>
                     <p className="text-sm text-red-500 italic">* fields are mandatory</p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <FormSelect
-                            label="Select State"
-                            name="state"
-                            icon={Map}
-                            value={formData.state}
-                            onChange={handleChange}
-                            required
-                            error={fieldErrors.state}
-                        >
-                            <option value="">Click here to select</option>
-                            {statesList.map((state) => (
-                                <option key={state.st_code} value={state.st_code}>
-                                    {state.st_name}
-                                </option>
-                            ))}
-                        </FormSelect>
-
                         <FormInput
                             label="Office Code"
                             name="office_code"
@@ -189,16 +162,26 @@ const AddOffice: React.FC = () => {
                             error={fieldErrors.office_name}
                         />
 
-                        <FormInput
-                            label="District Name"
+                        <FormSelect
+                            label="Select District"
                             name="district"
-                            placeholder="District Name"
-                            icon={Map}
+                            icon={MapPin}
                             value={formData.district}
                             onChange={handleChange}
                             required
                             error={fieldErrors.district}
-                        />
+                        >
+                            <option value="">Click here to select</option>
+                            {districtsList.map((districtItem: any) => {
+                                const distName = typeof districtItem === 'string' ? districtItem : (districtItem.district_name || districtItem.name || '');
+                                const distKey = typeof districtItem === 'object' && districtItem.district_code ? districtItem.district_code : distName;
+                                return (
+                                    <option key={distKey} value={distName}>
+                                        {distName}
+                                    </option>
+                                );
+                            })}
+                        </FormSelect>
 
                         <FormSelect
                             label="Recruitment Enable"
@@ -214,17 +197,19 @@ const AddOffice: React.FC = () => {
                             <option value="0">Disabled</option>
                         </FormSelect>
 
-                        <FormInput
-                            label="Office Email"
-                            name="office_email"
-                            type="email"
-                            placeholder="Office Email"
-                            icon={Mail}
-                            value={formData.office_email}
-                            onChange={handleChange}
-                            required
-                            error={fieldErrors.office_email}
-                        />
+                        <div className="md:col-span-2">
+                            <FormInput
+                                label="Office Email"
+                                name="office_email"
+                                type="email"
+                                placeholder="Office Email"
+                                icon={Mail}
+                                value={formData.office_email}
+                                onChange={handleChange}
+                                required
+                                error={fieldErrors.office_email}
+                            />
+                        </div>
 
                         <div className="md:col-span-2">
                             <FormTextarea

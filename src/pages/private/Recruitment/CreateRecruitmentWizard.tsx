@@ -10,6 +10,7 @@ import Step6AgeReservation from './steps/Step6AgeReservation';
 import Step7AgeCutoffDate from './steps/Step7AgeCutoffDate';
 import Step8Instructions from './steps/Step8Instructions';
 import Step9Acknowledgement from './steps/Step9Acknowledgement';
+import Step10PublishStatement from './steps/Step10PublishStatement';
 import Button from '../../../components/Button/Button';
 import RecruitmentPageLayout from '../../../components/DashboardModules/Recruitment/RecruitmentPageLayout';
 import { getRecruitmentDraftApi } from '../../../api/recruitmentApi';
@@ -24,10 +25,11 @@ import {
   CalendarClock,
   Info,
   FileCheck,
+  Megaphone,
   Check
 } from "lucide-react";
 
-// Mock array for all 9 steps
+// Array for all 10 wizard steps
 const steps = [
   { id: 1, label: 'Recruitment details', icon: FilePlus },
   { id: 2, label: 'Personal info', icon: AlignLeft },
@@ -38,6 +40,7 @@ const steps = [
   { id: 7, label: 'Age Cut-off Date', icon: CalendarClock },
   { id: 8, label: 'Instructions', icon: Info },
   { id: 9, label: 'Acknowledgement Page', icon: FileCheck },
+  { id: 10, label: 'Publish Statement', icon: Megaphone },
 ];
 
 const CreateRecruitmentWizard: React.FC = () => {
@@ -86,10 +89,20 @@ const CreateRecruitmentWizard: React.FC = () => {
               return `${year}-${month}-${day}T${hours}:${minutes}`;
             };
 
+            const rawGen = String(rec.public_url_generated || '').trim();
+            const rawUser = String(rec.public_url_userdefined || '').trim();
+            const formattedPublicUrl = /^https?:\/\//i.test(rawGen)
+              ? rawGen
+              : `${window.location.origin}${
+                  rawUser && !/^https?:\/\//i.test(rawUser) && rec.rid && !rawGen.includes(rawUser)
+                    ? `/${rawUser.replace(/^\/+|\/+$/g, '')}/${rec.rid}`
+                    : (rawGen ? (rawGen.startsWith('/') ? rawGen : `/${rawGen}`) : `/recruitment/${rec.rid}`)
+                }`;
+
             const formattedFormData = {
               rec_id: rec.rec_id,
               rid: rec.rid,
-              public_url: `${window.location.origin}${rec.public_url_generated || '/' + rec.rid}`,
+              public_url: formattedPublicUrl,
               rec_number: rec.rec_number || '',
               rec_date: formatDateInput(rec.rec_date),
               rec_details: rec.rec_details || '',
@@ -119,9 +132,9 @@ const CreateRecruitmentWizard: React.FC = () => {
             // Determine stage to resume from
             const isOngoing = rec.published === 1 || rec.published === true;
             const requestedStep = stepParam ? parseInt(stepParam, 10) : NaN;
-            const dbStep = Number(rec.current_step) || (isOngoing ? 9 : 2);
+            const dbStep = Number(rec.current_step) || (isOngoing ? steps.length : 2);
             // allowedMax is strictly from DB — URL step param cannot expand access
-            const allowedMax = isOngoing ? 9 : Math.max(dbStep, 2);
+            const allowedMax = isOngoing ? steps.length : Math.max(dbStep, 2);
 
             let targetStep = !isNaN(requestedStep) ? requestedStep : dbStep;
             if (isNaN(targetStep) || targetStep < 1) targetStep = 1;
@@ -277,10 +290,16 @@ const CreateRecruitmentWizard: React.FC = () => {
           <Step9Acknowledgement
             step1Data={wizardData.step1}
             initialData={wizardData.step9}
-            onNext={(data) => {
-              if (data) nextStep(data, 9);
-              navigate('/recruitments');
-            }}
+            onNext={(data) => nextStep(data, 9)}
+            onBack={prevStep}
+          />
+        );
+      case 10:
+        return (
+          <Step10PublishStatement
+            step1Data={wizardData.step1}
+            initialData={wizardData.step10}
+            onFinish={() => navigate('/recruitments')}
             onBack={prevStep}
           />
         );

@@ -48,7 +48,7 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
     if (initialData?.formData) {
       return {
         ...initialData.formData,
-        public_url: initialData.formData.public_url || `${window.location.origin}/[Auto-generated]`,
+        public_url: initialData.formData.public_url || `${window.location.origin}/recruitment/[Auto-generated]`,
         rec_date: formatDateInput(initialData.formData.rec_date),
         start_date: formatDateTimeInput(initialData.formData.start_date),
         end_date: formatDateTimeInput(initialData.formData.end_date),
@@ -56,7 +56,7 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
     }
     return {
       rid: '',
-      public_url: `${window.location.origin}/[Auto-generated]`,
+      public_url: `${window.location.origin}/recruitment/[Auto-generated]`,
       rec_number: '',
       rec_date: '',
       rec_details: '',
@@ -119,7 +119,7 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
     if (initialData?.formData) {
       setFormData({
         ...initialData.formData,
-        public_url: initialData.formData.public_url || `${window.location.origin}/[Auto-generated]`,
+        public_url: initialData.formData.public_url || `${window.location.origin}/recruitment/[Auto-generated]`,
         rec_date: formatDateInput(initialData.formData.rec_date),
         start_date: formatDateTimeInput(initialData.formData.start_date),
         end_date: formatDateTimeInput(initialData.formData.end_date),
@@ -359,7 +359,7 @@ const Step1BasicDetails: React.FC<Step1Props> = ({ initialData, onNext, onBack }
             <FormInput
               label="URL for Candidate"
               name="public_url"
-              value={formData.public_url || `${window.location.origin}/[Auto-generated]`}
+              value={formData.public_url || `${window.location.origin}/recruitment/[Auto-generated]`}
               onChange={handleInputChange}
               disabled
             />

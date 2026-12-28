@@ -8,6 +8,10 @@ import DOMPurify from 'dompurify';
  */
 export const sanitizeData = (data: any, parentKey?: string): any => {
   if (typeof data === 'string') {
+    // Preserve base64 file payloads intact (validated on backend with magic bytes & size limits)
+    if (parentKey === 'file_data') {
+      return data;
+    }
     // Preserve rich HTML for rich-text editor fields (Instruction and Acknowledgement)
     if (parentKey && ['instruction', 'ack_page', 'custom_instruction', 'custom_ack', 'content', 'html'].includes(parentKey)) {
       return DOMPurify.sanitize(data, {

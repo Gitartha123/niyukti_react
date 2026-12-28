@@ -16,10 +16,13 @@ const AxiosInterceptor: React.FC<AxiosInterceptorProps> = ({ children }) => {
       (error) => {
         if (error.response) {
           const status = error.response.status;
-          if (status === 401) {
+          const reqUrl = String(error.config?.url || "");
+          const isPublicOrSessionCheck =
+            reqUrl.includes("/auth/me") || reqUrl.includes("/public/");
+          if (status === 401 && !isPublicOrSessionCheck) {
             console.error("Unauthorized access - redirecting to login");
             navigate('/login');
-          } else if (status === 403) {
+          } else if (status === 403 && !isPublicOrSessionCheck) {
             console.error("Forbidden access - redirecting to unauthorized");
             navigate('/unauthorized');
           } else if (status >= 500) {

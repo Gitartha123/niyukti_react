@@ -5,14 +5,14 @@ import type { baselayout } from "../../types/baselayout";
 
 const Baselayout = ({ children }: baselayout) => {
     return (
-        <>
+        <div className="flex min-h-screen flex-col">
             <Topbar />
             <Navbar />
-            <main className="min-h-screen bg-white dark:bg-slate-950">
+            <main className="flex-1 bg-white dark:bg-slate-950">
                 {children}
             </main>
             <Footer />
-        </>
+        </div>
     )
 }
 

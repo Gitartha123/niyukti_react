@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import MainLayout from "../layouts/public/MainLayout";
+import Baselayout from "../layouts/public/Baselayout";
 import Home from "../pages/public/Home";
 import RouteLoader from "./RouteLoader";
 import PageLoader from "../components/Common/pageLoader";
@@ -39,6 +40,9 @@ const AddAuthRoute = lazy(() => import("../pages/private/AuthorizationMatrix/Add
 const AssignRoutePermissions = lazy(() => import("../pages/private/AuthorizationMatrix/AssignRoutePermissions"));
 const Login = lazy(() => import("../pages/public/Login"));
 const Unauthorized = lazy(() => import("../pages/public/Unauthorized"));
+const PublicRecruitmentPage = lazy(() => import("../pages/public/PublicRecruitmentPage"));
+const CandidateApplyWizard = lazy(() => import("../pages/public/Candidate/CandidateApplyWizard"));
+const CandidateLookupPage = lazy(() => import("../pages/public/Candidate/CandidateLookupPage"));
 const Dashboard = lazy(() => import("../pages/private/Dashboard"));
 import ProtectedRoute from "./ProtectedRoute";
 
@@ -66,6 +70,56 @@ const AppRoutes: React.FC = () => {
                                         element={<Unauthorized />}
                                     />
                                 </Route>
+
+                                {/* Public Recruitment & Candidate Pages (accessible whether logged in or not) */}
+                                <Route
+                                    path="/:slug/:rid/apply"
+                                    element={
+                                        <Baselayout>
+                                            <CandidateApplyWizard />
+                                        </Baselayout>
+                                    }
+                                />
+                                <Route
+                                    path="/:slug/:rid/resume"
+                                    element={
+                                        <Baselayout>
+                                            <CandidateLookupPage mode="resume" />
+                                        </Baselayout>
+                                    }
+                                />
+                                <Route
+                                    path="/:slug/:rid/print"
+                                    element={
+                                        <Baselayout>
+                                            <CandidateLookupPage mode="print" />
+                                        </Baselayout>
+                                    }
+                                />
+                                <Route
+                                    path="/:slug/:rid/admit"
+                                    element={
+                                        <Baselayout>
+                                            <CandidateLookupPage mode="admit" />
+                                        </Baselayout>
+                                    }
+                                />
+                                <Route
+                                    path="/:slug/:rid"
+                                    element={
+                                        <Baselayout>
+                                            <PublicRecruitmentPage />
+                                        </Baselayout>
+                                    }
+                                />
+                                <Route
+                                    path="/:rid"
+                                    element={
+                                        <Baselayout>
+                                            <PublicRecruitmentPage />
+                                        </Baselayout>
+                                    }
+                                />
 
                                 {/* Private Routes */}
                                 <Route element={<ProtectedRoute />}>

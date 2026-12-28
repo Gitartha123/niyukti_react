@@ -14,6 +14,7 @@ import {
   MapPin,
 } from "lucide-react";
 
+import { ASSAM_DISTRICTS } from "../../constants/districts";
 import {
   isRequired,
   isAlphabetic,
@@ -174,6 +175,11 @@ const RegistrationForm: React.FC = () => {
             <option value="">
               Select District
             </option>
+            {ASSAM_DISTRICTS.map((district) => (
+              <option key={district} value={district}>
+                {district}
+              </option>
+            ))}
           </FormSelect>
 
 
