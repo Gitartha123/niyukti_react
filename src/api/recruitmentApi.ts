@@ -1,4 +1,9 @@
-import type { Recruitment } from "../types/recruitment";
+import type {
+  PublicRecruitmentFilters,
+  PublicRecruitmentMeta,
+  PublicRecruitmentQuery,
+  Recruitment,
+} from "../types/recruitment";
 import { apiClient, axiosInstance } from "./apiClient";
 
 export interface PostDetailDto {
@@ -158,7 +163,56 @@ export interface PostFieldItem {
   mendatory: boolean;
   field_order: number;
   input_type?: string;
+  dropdown_src?: string;
 }
+
+export interface PostFieldOptionItem {
+  dropdown_id?: number;
+  dropdown_text: string;
+  dropdown_value: string;
+}
+
+export interface PostFieldOptionsData {
+  fieldname: string;
+  fieldlabel: string;
+  input_type: string;
+  mode: "single" | "pair";
+  sourceKind: "exam_language" | "exam_center" | "rcategory" | "custom";
+  readOnly: boolean;
+  isDefault: boolean;
+  maxLength: number;
+  itemLabel: string;
+  options: PostFieldOptionItem[];
+}
+
+export const getPostFieldOptionsApi = async (
+  postCode: number,
+  fieldname: string,
+  useDefaults = false
+): Promise<{ success: boolean; data: PostFieldOptionsData }> => {
+  return apiClient({
+    url: "/recruitment/post-field-options",
+    method: "GET",
+    params: {
+      post_code: postCode,
+      fieldname,
+      ...(useDefaults ? { use_defaults: 1 } : {}),
+    },
+  });
+};
+
+export const savePostFieldOptionsApi = async (payload: {
+  post_code: number;
+  fieldname: string;
+  options: Array<{ dropdown_text: string; dropdown_value?: string }>;
+  resetToDefault?: boolean;
+}): Promise<{ success: boolean; message: string; count: number }> => {
+  return apiClient({
+    url: "/recruitment/post-field-options",
+    method: "PUT",
+    data: payload,
+  });
+};
 
 export interface GetPostFieldsResponse {
   success: boolean;
@@ -915,53 +969,34 @@ export const getPublicRecruitmentFileUrl = (rid: string, filepath: string): stri
 
 
 
-export const recruitmentApi = async (): Promise<Recruitment[]> => {
-
-    return new Promise((resolve) => {
-
-        setTimeout(() => {
-            resolve([
-                {
-                    id: 1,
-                    title: "Junior Engineer Recruitment 2025",
-                    department: "Public Works Department (PWD)",
-                    location: "New Delhi",
-                    postedOn: "05 July 2025",
-                    lastDate: "28 July 2025",
-                    vacancies: 245,
-                    status: "Active",
-                },
-                {
-                    id: 2,
-                    title: "Staff Nurse Recruitment 2025",
-                    department: "Ministry of Health",
-                    location: "Delhi",
-                    postedOn: "01 July 2025",
-                    lastDate: "24 July 2025",
-                    vacancies: 120,
-                    status: "Active",
-                },
-                {
-                    id: 3,
-                    title: "Assistant Professor Recruitment",
-                    department: "Higher Education Department",
-                    location: "Uttar Pradesh",
-                    postedOn: "30 June 2025",
-                    lastDate: "20 July 2025",
-                    vacancies: 82,
-                    status: "Closing Soon",
-                },
-                {
-                    id: 4,
-                    title: "Assistant Professor Recruitment",
-                    department: "Higher Education Department",
-                    location: "Uttar Pradesh",
-                    postedOn: "30 June 2025",
-                    lastDate: "20 July 2025",
-                    vacancies: 82,
-                    status: "Closing Soon",
-                },
-            ])
-        }, 2000)
-    })
+export interface PublicRecruitmentsListResponse {
+  success: boolean;
+  data: Recruitment[];
+  meta: PublicRecruitmentMeta;
+  filters: PublicRecruitmentFilters;
 }
+
+export const getPublicRecruitmentsApi = async (
+  query: PublicRecruitmentQuery = {}
+): Promise<PublicRecruitmentsListResponse> => {
+  const params: Record<string, string | number> = {};
+  if (query.page) params.page = query.page;
+  if (query.limit) params.limit = query.limit;
+  if (query.search?.trim()) params.search = query.search.trim();
+  if (query.department && query.department !== "all") params.department = query.department;
+  if (query.state && query.state !== "all") params.state = query.state;
+  if (query.qualification && query.qualification !== "all") params.qualification = query.qualification;
+  if (query.status && query.status.length > 0) params.status = query.status.join(",");
+  if (query.sortBy) params.sortBy = query.sortBy;
+
+  return apiClient<PublicRecruitmentsListResponse>({
+    url: "/public/recruitment",
+    method: "GET",
+    params,
+  });
+};
+
+export const recruitmentApi = async (): Promise<Recruitment[]> => {
+  const res = await getPublicRecruitmentsApi({ page: 1, limit: 6 });
+  return res?.data || [];
+};

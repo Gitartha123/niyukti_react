@@ -28,6 +28,40 @@ export const updateManageAppInputField = async (
   });
 };
 
+export interface FieldOptionItem {
+  dropdown_id?: number;
+  dropdown_text: string;
+  dropdown_value: string;
+}
+
+export interface FieldOptionsResponse {
+  slno: number;
+  fieldname: string;
+  dropdown_src: string;
+  options: FieldOptionItem[];
+}
+
+export const getAppInputFieldOptions = async (
+  id: string | number
+): Promise<FieldOptionsResponse> => {
+  return apiClient({
+    url: `/master-data/all-fields/${id}/options`,
+    method: 'GET',
+  });
+};
+
+export const saveAppInputFieldOptions = async (
+  id: string | number,
+  options: Array<{ dropdown_text: string; dropdown_value: string }>,
+  syncToDrafts = false
+): Promise<any> => {
+  return apiClient({
+    url: `/master-data/all-fields/${id}/options`,
+    method: 'PUT',
+    data: { options, syncToDrafts },
+  });
+};
+
 export const getManageAppInputFieldFilters = async (): Promise<{ fieldTypes: string[] }> => {
   return apiClient({
     url: '/master-data/all-fields/filters',

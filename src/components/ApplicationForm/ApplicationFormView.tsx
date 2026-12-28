@@ -253,10 +253,18 @@ export const BasicInfoSectionCard: React.FC<BasicInfoCardProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           {fields.map((field) => {
             const colClass = getFieldColSpan(field.div_size);
-            const isDropdown = field.input_type === "dropdown";
-            const opts = isDropdown ? getOptions(field) : [];
+            const normalizedType = String(field.input_type || "").toLowerCase().trim();
+            const isDropdown = normalizedType === "dropdown" || normalizedType === "select";
+            const isRadio = normalizedType === "radio";
+            const isCheckbox = normalizedType === "checkbox";
+            const isTextarea = normalizedType === "textarea";
+            const opts = isDropdown || isRadio || isCheckbox ? getOptions(field) : [];
             const err = errors[field.fieldname];
             const inputCls = `${APP_THEME.inputBase} ${err ? APP_THEME.inputError : APP_THEME.inputValid}`;
+            const rawVal = isPreview ? "" : String(values[field.fieldname] ?? "");
+            const checkedValues = rawVal
+              ? rawVal.split(",").map((v) => v.trim()).filter(Boolean)
+              : [];
 
             return (
               <React.Fragment key={field.fieldname}>
@@ -268,7 +276,7 @@ export const BasicInfoSectionCard: React.FC<BasicInfoCardProps> = ({
                   {isDropdown ? (
                     <select
                       disabled={isPreview}
-                      value={isPreview ? "" : values[field.fieldname] ?? ""}
+                      value={rawVal}
                       onChange={(e) => onFieldChange?.(field.fieldname, e.target.value)}
                       className={inputCls}
                     >
@@ -279,15 +287,111 @@ export const BasicInfoSectionCard: React.FC<BasicInfoCardProps> = ({
                         </option>
                       ))}
                     </select>
-                  ) : (
-                    <input
-                      type={field.is_date ? "date" : "text"}
+                  ) : isRadio ? (
+                    opts.length === 0 ? (
+                      <p className="text-[11px] italic text-slate-400 py-1.5">
+                        No options configured for this radio field.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2 pt-0.5">
+                        {opts.map((o, i) => (
+                          <label
+                            key={`${o.value}-${i}`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition ${
+                              rawVal === o.value
+                                ? "border-[#090979] bg-indigo-50 text-[#0c0662] dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-200"
+                                : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                            } ${isPreview ? "cursor-default opacity-80" : "cursor-pointer"}`}
+                          >
+                            <input
+                              type="radio"
+                              name={field.fieldname}
+                              value={o.value}
+                              disabled={isPreview}
+                              checked={!isPreview && rawVal === o.value}
+                              onChange={() => onFieldChange?.(field.fieldname, o.value)}
+                              className="accent-[#090979]"
+                            />
+                            <span>{o.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )
+                  ) : isCheckbox ? (
+                    opts.length === 0 ? (
+                      <label
+                        className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300 ${
+                          isPreview ? "cursor-default opacity-80" : "cursor-pointer"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={isPreview}
+                          checked={!isPreview && (rawVal === "Yes" || rawVal === "1" || rawVal === "true")}
+                          onChange={(e) => onFieldChange?.(field.fieldname, e.target.checked ? "Yes" : "No")}
+                          className="accent-[#090979]"
+                        />
+                        <span>Yes</span>
+                      </label>
+                    ) : (
+                      <div className="flex flex-wrap gap-2 pt-0.5">
+                        {opts.map((o, i) => {
+                          const isChecked = !isPreview && checkedValues.includes(o.value);
+                          return (
+                            <label
+                              key={`${o.value}-${i}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition ${
+                                isChecked
+                                  ? "border-[#090979] bg-indigo-50 text-[#0c0662] dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-200"
+                                  : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                              } ${isPreview ? "cursor-default opacity-80" : "cursor-pointer"}`}
+                            >
+                              <input
+                                type="checkbox"
+                                value={o.value}
+                                disabled={isPreview}
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? [...checkedValues, o.value]
+                                    : checkedValues.filter((v) => v !== o.value);
+                                  onFieldChange?.(field.fieldname, next.join(","));
+                                }}
+                                className="accent-[#090979]"
+                              />
+                              <span>{o.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )
+                  ) : isTextarea ? (
+                    <textarea
                       disabled={isPreview}
-                      maxLength={field.fieldlength || 100}
-                      value={isPreview ? "" : values[field.fieldname] ?? ""}
+                      rows={2}
+                      maxLength={field.fieldlength || 250}
+                      value={rawVal}
                       placeholder={field.field_placeholder || field.fieldlabel}
                       onChange={(e) => onFieldChange?.(field.fieldname, e.target.value)}
-                      className={`${inputCls} ${field.is_date ? "dark:[color-scheme:dark]" : ""}`}
+                      className={inputCls}
+                    />
+                  ) : (
+                    <input
+                      type={
+                        field.is_date || normalizedType === "date"
+                          ? "date"
+                          : normalizedType === "number"
+                          ? "number"
+                          : normalizedType === "email"
+                          ? "email"
+                          : "text"
+                      }
+                      disabled={isPreview}
+                      maxLength={field.fieldlength || 100}
+                      value={rawVal}
+                      placeholder={field.field_placeholder || field.fieldlabel}
+                      onChange={(e) => onFieldChange?.(field.fieldname, e.target.value)}
+                      className={`${inputCls} ${field.is_date || normalizedType === "date" ? "dark:[color-scheme:dark]" : ""}`}
                     />
                   )}
                   {err && <p className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">{err}</p>}

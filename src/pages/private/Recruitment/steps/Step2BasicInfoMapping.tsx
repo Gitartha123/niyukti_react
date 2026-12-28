@@ -8,10 +8,29 @@ import {
   updatePostFieldsApi,
   getConfiguredPostsApi,
   finalizeStep2Api,
+  getPostFieldOptionsApi,
+  savePostFieldOptionsApi,
   type SectionItem,
-  type PostFieldItem
+  type PostFieldItem,
+  type PostFieldOptionItem,
+  type PostFieldOptionsData
 } from '../../../../api/recruitmentApi';
-import { Layers, Loader2, AlertCircle, Plus, Minus, GripVertical, Edit2, Check, X } from 'lucide-react';
+import {
+  Layers,
+  Loader2,
+  AlertCircle,
+  Plus,
+  Minus,
+  GripVertical,
+  Edit2,
+  Check,
+  X,
+  ListChecks,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  Info
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 
 interface Step2Props {
@@ -53,6 +72,167 @@ const Step2BasicInfoMapping: React.FC<Step2Props> = ({ step1Data, initialData, o
     fieldlabel: string;
     field_placeholder: string;
   } | null>(null);
+
+  // Office/post-scoped option choices modal state
+  const [optionsModal, setOptionsModal] = useState<{
+    meta: PostFieldOptionsData;
+    options: PostFieldOptionItem[];
+    loading: boolean;
+    saving: boolean;
+    error: string | null;
+  } | null>(null);
+
+  const hasConfigurableOptions = (field: PostFieldItem): boolean => {
+    const t = String(field.input_type || '').toLowerCase().trim();
+    const src = String(field.dropdown_src || '').toLowerCase().trim();
+    return (
+      t === 'dropdown' ||
+      t === 'select' ||
+      t === 'radio' ||
+      t === 'checkbox' ||
+      src === 'exam_language' ||
+      src === 'exam_center' ||
+      src === 'rcategory'
+    );
+  };
+
+  const handleOpenOptionsModal = async (field: PostFieldItem) => {
+    const pCode = Number(selectedPost);
+    if (isNaN(pCode) || pCode <= 0) {
+      toast.error('Please select a post first.');
+      return;
+    }
+    setOptionsModal({
+      meta: {
+        fieldname: field.fieldname,
+        fieldlabel: field.fieldlabel || field.fieldname,
+        input_type: field.input_type || 'select',
+        mode: 'pair',
+        sourceKind: 'custom',
+        readOnly: false,
+        isDefault: false,
+        maxLength: 50,
+        itemLabel: 'Choice Label',
+        options: [],
+      },
+      options: [],
+      loading: true,
+      saving: false,
+      error: null,
+    });
+    try {
+      const res = await getPostFieldOptionsApi(pCode, field.fieldname);
+      if (res?.success && res.data) {
+        setOptionsModal({
+          meta: res.data,
+          options: (res.data.options || []).map((o) => ({
+            dropdown_id: o.dropdown_id,
+            dropdown_text: o.dropdown_text || '',
+            dropdown_value: o.dropdown_value || '',
+          })),
+          loading: false,
+          saving: false,
+          error: null,
+        });
+      }
+    } catch (err: any) {
+      setOptionsModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              loading: false,
+              error: err?.response?.data?.message || 'Failed to load choices.',
+            }
+          : null
+      );
+    }
+  };
+
+  const handleResetToDefaults = async () => {
+    if (!optionsModal) return;
+    const pCode = Number(selectedPost);
+    if (isNaN(pCode) || pCode <= 0) return;
+    setOptionsModal((prev) => (prev ? { ...prev, saving: true, error: null } : null));
+    try {
+      const res = await savePostFieldOptionsApi({
+        post_code: pCode,
+        fieldname: optionsModal.meta.fieldname,
+        options: [],
+        resetToDefault: true,
+      });
+      toast.success(res?.message || 'Reverted to default choices for this office and post.');
+      setOptionsModal(null);
+    } catch (err: any) {
+      setOptionsModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              saving: false,
+              error: err?.response?.data?.message || 'Failed to reset to default choices.',
+            }
+          : null
+      );
+    }
+  };
+
+  const handleSaveOptionsModal = async () => {
+    if (!optionsModal) return;
+    const pCode = Number(selectedPost);
+    const { meta, options } = optionsModal;
+    const isSingle = meta.mode === 'single';
+
+    const seen = new Set<string>();
+    for (let i = 0; i < options.length; i++) {
+      const label = options[i].dropdown_text.trim();
+      const val = (isSingle ? label : options[i].dropdown_value.trim());
+      if (!label || (!isSingle && !val)) {
+        setOptionsModal((prev) =>
+          prev
+            ? {
+                ...prev,
+                error: isSingle
+                  ? `Choice #${i + 1}: name cannot be empty.`
+                  : `Choice #${i + 1}: both label and value are required.`,
+              }
+            : null
+        );
+        return;
+      }
+      const key = val.toLowerCase();
+      if (seen.has(key)) {
+        setOptionsModal((prev) =>
+          prev ? { ...prev, error: `Duplicate value "${val}" is not allowed.` } : null
+        );
+        return;
+      }
+      seen.add(key);
+    }
+
+    setOptionsModal((prev) => (prev ? { ...prev, saving: true, error: null } : null));
+    try {
+      const payloadOptions = options.map((o) => ({
+        dropdown_text: o.dropdown_text.trim(),
+        dropdown_value: isSingle ? o.dropdown_text.trim() : o.dropdown_value.trim(),
+      }));
+      const res = await savePostFieldOptionsApi({
+        post_code: pCode,
+        fieldname: meta.fieldname,
+        options: payloadOptions,
+      });
+      toast.success(res?.message || 'Choices saved for this office and post.');
+      setOptionsModal(null);
+    } catch (err: any) {
+      setOptionsModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              saving: false,
+              error: err?.response?.data?.message || 'Failed to save choices.',
+            }
+          : null
+      );
+    }
+  };
 
   // Extract posts from step 1 data
   const posts = step1Data?.postDetails || [];
@@ -712,7 +892,7 @@ const Step2BasicInfoMapping: React.FC<Step2Props> = ({ step1Data, initialData, o
                                         />
                                       </td>
 
-                                      {/* Edit Action Button */}
+                                      {/* Edit & Options Action Buttons */}
                                       <td className="p-3 text-center">
                                         {isEditing ? (
                                           <div className="flex items-center justify-center gap-1">
@@ -734,19 +914,32 @@ const Step2BasicInfoMapping: React.FC<Step2Props> = ({ step1Data, initialData, o
                                             </button>
                                           </div>
                                         ) : (
-                                          <button
-                                            type="button"
-                                            onClick={() => setEditingField({
-                                              secId: section.sec_id,
-                                              fieldname: field.fieldname,
-                                              fieldlabel: field.fieldlabel,
-                                              field_placeholder: field.field_placeholder || ''
-                                            })}
-                                            className="px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded transition-colors inline-flex items-center gap-1"
-                                          >
-                                            <Edit2 className="w-3.5 h-3.5" />
-                                            Edit
-                                          </button>
+                                          <div className="inline-flex items-center justify-center gap-1.5">
+                                            <button
+                                              type="button"
+                                              onClick={() => setEditingField({
+                                                secId: section.sec_id,
+                                                fieldname: field.fieldname,
+                                                fieldlabel: field.fieldlabel,
+                                                field_placeholder: field.field_placeholder || ''
+                                              })}
+                                              className="px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded transition-colors inline-flex items-center gap-1"
+                                            >
+                                              <Edit2 className="w-3.5 h-3.5" />
+                                              Edit
+                                            </button>
+                                            {hasConfigurableOptions(field) && (
+                                              <button
+                                                type="button"
+                                                onClick={() => handleOpenOptionsModal(field)}
+                                                className="px-2.5 py-1 text-xs font-medium text-[#0c0662] dark:text-indigo-300 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 rounded transition-colors inline-flex items-center gap-1"
+                                                title="View or edit selectable choices for this office and post"
+                                              >
+                                                <ListChecks className="w-3.5 h-3.5" />
+                                                Options
+                                              </button>
+                                            )}
+                                          </div>
                                         )}
                                       </td>
                                     </tr>
@@ -791,6 +984,266 @@ const Step2BasicInfoMapping: React.FC<Step2Props> = ({ step1Data, initialData, o
           </Button>
         </div>
       </form>
+
+      {/* Office & Post Option Choices Modal */}
+      {optionsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-[#020024] via-[#0c0662] to-[#090979] text-white border-b-2 border-[#ff7642]">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold truncate">
+                  Option Values: {optionsModal.meta.fieldlabel}
+                </h4>
+                <p className="text-[11px] text-indigo-100 truncate">
+                  Choices for this office and selected post
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOptionsModal(null)}
+                className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+              {optionsModal.loading ? (
+                <div className="flex items-center justify-center py-8 text-xs text-slate-500">
+                  <Loader2 className="w-4 h-4 animate-spin mr-2 text-[#090979]" />
+                  Loading choices...
+                </div>
+              ) : optionsModal.meta.readOnly ? (
+                <>
+                  <div className="flex items-start gap-2 rounded-lg border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-indigo-950/40 p-2.5 text-xs text-indigo-900 dark:text-indigo-200">
+                    <Info className="w-4 h-4 shrink-0 mt-0.5 text-indigo-700 dark:text-indigo-400" />
+                    <span>
+                      These choices are managed under <strong>Reservation Categories</strong> and apply automatically.
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {optionsModal.options.length === 0 ? (
+                      <p className="text-xs text-slate-500">No categories configured yet.</p>
+                    ) : (
+                      optionsModal.options.map((opt, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200"
+                        >
+                          {opt.dropdown_text}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {optionsModal.meta.isDefault ? (
+                    <div className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-900 dark:text-amber-200">
+                      <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                      <span>
+                        Showing default choices. Saving creates a custom list for <strong>this office and post only</strong>.
+                      </span>
+                    </div>
+                  ) : (optionsModal.meta.sourceKind === 'custom' || optionsModal.meta.sourceKind === 'exam_language') && (
+                    <div className="flex items-start gap-2 rounded-lg border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-indigo-950/40 p-2.5 text-xs text-indigo-900 dark:text-indigo-200">
+                      <Info className="w-4 h-4 shrink-0 mt-0.5 text-indigo-700 dark:text-indigo-400" />
+                      <span>
+                        Customized for this office and post only. Other offices continue showing default choices.
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      {optionsModal.options.length} choice{optionsModal.options.length === 1 ? '' : 's'}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {!optionsModal.meta.isDefault && (optionsModal.meta.sourceKind === 'custom' || optionsModal.meta.sourceKind === 'exam_language') && (
+                        <button
+                          type="button"
+                          disabled={optionsModal.saving}
+                          onClick={handleResetToDefaults}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition disabled:opacity-50"
+                          title="Remove this office's custom list and follow the default choices again"
+                        >
+                          Use Defaults
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOptionsModal((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  error: null,
+                                  options: [...prev.options, { dropdown_text: '', dropdown_value: '' }],
+                                }
+                              : null
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c0662] hover:bg-[#19127a] text-white text-xs font-semibold transition"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Choice
+                      </button>
+                    </div>
+                  </div>
+
+                  {optionsModal.options.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/40 p-5 text-center text-xs text-slate-500">
+                      No choices added yet. Click <strong>Add Choice</strong> to add one.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {optionsModal.options.map((opt, idx) => (
+                        <div
+                          key={idx}
+                          className="grid grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-2"
+                        >
+                          <span className="col-span-1 text-center text-[11px] font-semibold text-slate-500">
+                            {idx + 1}
+                          </span>
+                          <input
+                            type="text"
+                            maxLength={optionsModal.meta.maxLength || 50}
+                            placeholder={optionsModal.meta.itemLabel}
+                            value={opt.dropdown_text}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setOptionsModal((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      error: null,
+                                      options: prev.options.map((item, i) =>
+                                        i === idx ? { ...item, dropdown_text: val } : item
+                                      ),
+                                    }
+                                  : null
+                              );
+                            }}
+                            className={`${
+                              optionsModal.meta.mode === 'single' ? 'col-span-8' : 'col-span-5'
+                            } rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#090979]/20 focus:border-[#090979]`}
+                          />
+                          {optionsModal.meta.mode === 'pair' && (
+                            <input
+                              type="text"
+                              maxLength={50}
+                              placeholder="Value"
+                              value={opt.dropdown_value}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setOptionsModal((prev) =>
+                                  prev
+                                    ? {
+                                        ...prev,
+                                        error: null,
+                                        options: prev.options.map((item, i) =>
+                                          i === idx ? { ...item, dropdown_value: val } : item
+                                        ),
+                                      }
+                                    : null
+                                );
+                              }}
+                              className="col-span-3 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#090979]/20 focus:border-[#090979]"
+                            />
+                          )}
+                          <div className="col-span-3 flex items-center justify-end gap-0.5">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() =>
+                                setOptionsModal((prev) => {
+                                  if (!prev || idx === 0) return prev;
+                                  const next = [...prev.options];
+                                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                  return { ...prev, options: next };
+                                })
+                              }
+                              className="p-1 rounded text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30"
+                              title="Move up"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === optionsModal.options.length - 1}
+                              onClick={() =>
+                                setOptionsModal((prev) => {
+                                  if (!prev || idx === prev.options.length - 1) return prev;
+                                  const next = [...prev.options];
+                                  [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                                  return { ...prev, options: next };
+                                })
+                              }
+                              className="p-1 rounded text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30"
+                              title="Move down"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOptionsModal((prev) =>
+                                  prev
+                                    ? {
+                                        ...prev,
+                                        error: null,
+                                        options: prev.options.filter((_, i) => i !== idx),
+                                      }
+                                    : null
+                                )
+                              }
+                              className="p-1 rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                              title="Remove"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {optionsModal.error && (
+                    <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                      {optionsModal.error}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-end gap-2 px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setOptionsModal(null)}
+                className="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-white text-xs font-medium transition"
+              >
+                {optionsModal.meta.readOnly ? 'Close' : 'Cancel'}
+              </button>
+              {!optionsModal.meta.readOnly && !optionsModal.loading && (
+                <button
+                  type="button"
+                  disabled={optionsModal.saving}
+                  onClick={handleSaveOptionsModal}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#020024] to-[#090979] hover:opacity-95 text-white text-xs font-semibold transition disabled:opacity-50"
+                >
+                  {optionsModal.saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  Save Choices
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
